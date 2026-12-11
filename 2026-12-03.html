@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LWN 周刊 - 2026年12月3日</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#128240;</text></svg>">
+    <script src="toc.js" defer></script>
+</head>
+
+<body>
+    <button class="theme-toggle" id="themeToggle" aria-label="切换主题">
+        <span class="theme-icon">&#127769;</span>
+    </button>
+
+    <div class="container">
+        <header class="header">
+            <div class="header-badge">LWN 周刊中文版</div>
+            <h1>LWN.net Weekly Edition</h1>
+            <p class="edition-date">2026年12月3日</p>
+            <p class="edition-desc">Linux 和自由软件周刊 - 中文翻译</p>
+            <a href="index.html" class="back-link">&larr; 返回期刊列表</a>
+        </header>
+
+        <!-- 期刊导航 NAV-START -->
+        <nav class="nav-bar" aria-label="期刊导航">
+            <a class="nav-btn" href="index.html">🏠 主页</a>
+            <a class="nav-btn nav-current" href="2026-12-03.html">📰 最新</a>
+            <a class="nav-btn" href="2026-11-19.html">&larr; 上一个</a>
+            <a class="nav-btn" href="2026-11-19.html">下一个 &rarr;</a>
+            <span class="nav-current-label">2026年12月3日</span>
+        </nav>
+        <!-- 期刊导航 NAV-END -->
+
+        <main class="content">
+            <!-- 目录 -->
+            <div class="toc">
+                <h2>📑 目录</h2>
+                <ul>
+                    <li><a href="#article1">非对称密码学承压：算法突破逼近 RSA 与椭圆曲线</a></li>
+                    <li><a href="#article2">加固系统调用分发</a></li>
+                    <li><a href="#article3">手动绑定驱动，内核该不该被“污染”？</a></li>
+                    <li><a href="#article4">Fedora 46 将移除 DNF4 与模块化支持</a></li>
+                    <li><a href="#article5">增加一层间接：让 BPF 程序可以更大</a></li>
+                    <li><a href="#article6">把 Agama 安装器带入 openSUSE Tumbleweed</a></li>
+                    <li><a href="#briefs">📝 Brief items（社区简讯）</a></li>
+                    <li><a href="#announcements">📢 Announcements（公告）</a></li>
+                </ul>
+            </div>
+<div class="article" id="article1">
+    <div class="article-header">
+        <span class="article-category">安全 / 密码学</span>
+        <h2>非对称密码学承压：算法突破逼近 RSA 与椭圆曲线</h2>
+        <div class="article-meta">
+            <span>作者：Daroc Alden</span>
+            <span>2026年12月1日</span>
+            <span><a href="https://lwn.net/Articles/1110270/" target="_blank">英文原文</a></span>
+        </div>
+    </div>
+    <div class="article-body">
+        <p>
+        非对称密码学依赖于这样一类问题：当掌握某些私有信息时容易求解，否则很难求解。然而，在近期一系列数学发现之后，这个语境中的“容易”和“困难”究竟意味着什么，可能需要重新思考。<a href="https://en.wikipedia.org/wiki/RSA_cryptosystem">RSA</a> 所依赖的<a href="https://palomar-registry.org/entry.html?id=PALOMAR-2026-10-28-000015&version=1">整数分解问题已被发现比此前认为的更容易</a>。马克斯·普朗克安全与隐私研究所与波鸿鲁尔大学的研究人员还可能找到了在经典计算机上以<a href="https://raw.githubusercontent.com/bochum-crypto/subexponential-ecdl/refs/heads/main/subexponential-ecdl.pdf">次指数时间求解离散对数问题</a>的方法，而<a href="https://www.zju.edu.cn/english/">浙江大学</a>的研究人员随后将该算法改进为<a href="https://eprint.iacr.org/2026/3020.pdf">确定性运行</a>。（编者注：本文最初将整个发现归功于浙江大学，这是不正确的。）最后，<a href="https://github.com/anthropics/formal-math/blob/main/lattices/papers/01-quasi-polynomial-quantum-algorithms.pdf">另一项进展</a>可能<a href="https://cirg.org/statements/1/">暴露出最常用的<a href="https://lwn.net/Articles/973231/">后量子格密码</a>在理论上的缺陷</a>。这些发现目前都不会对现有密码系统构成实际风险，但它们表明：长期来看，单纯增大密钥长度已不足以保证密码学安全。
+        </p>
+
+        <h4>背景</h4>
+
+        <p>
+        破解任何加密都有一个显而易见的方法：尝试所有可能的密钥，看其中是否有可用的。如果密钥长度为 N 位，就有 2<sup>N</sup> 个可能的密钥，任何暴力破解所需的时间渐近正比于 2<sup>N</sup> 次运算。对称加密假定双方已经拥有共享密钥，目前已知没有比这更好的办法（量子计算机上的 <a href="https://en.wikipedia.org/wiki/Grover%27s_algorithm">Grover 算法</a>例外，它只需 √(2<sup>N</sup>) 次运算即可完成暴力搜索）。但确实存在比暴力破解更快的破解非对称加密的算法。非对称加密让两个没有预先共享秘密的各方能够安全通信，是互联网上几乎所有安全性的基础。为了使安全性与对称加密算法相当，非对称算法只能靠大得多的密钥来补偿。
+        </p>
+
+        <p>
+        RSA 加密依赖于这样一个事实：确定某些数的素因子是困难的。大多数数都有小的素因子，这使问题规模容易缩小；只有那些素因子本身也很大的数，才被认为难以分解。RSA 公钥就基于这样的数（尽管还涉及额外步骤）。任何能分解公钥的人都能恢复出私钥。
+        </p>
+
+        <p>
+        截至 2026 年 9 月，<a href="https://arxiv.org/abs/2010.05450">已知可证明且适用于 RSA 的最佳整数分解算法</a>所需运算量渐近正比于 2<sup>N/5</sup>。（编者注：<a href="https://en.wikipedia.org/wiki/General_number_field_sieve">通用数域筛法</a>在实践中更快，但未被证明在所有情况下都更快。）因此，3072 位长的 RSA 密钥通常被认为相当于 128 位对称加密密钥的安全强度。
+        </p>
+
+        <p>
+        密码学所用的椭圆曲线也有类似的故事。每条椭圆曲线都是由底层有限域构造出的一组离散点，以契合特定形状的曲线。这些点可以用一种有点类似乘法的运算进行组合，反复执行该运算就相当于乘方。反向推导出某个基点经过多少次乘方得到结果，称为<a href="https://en.wikipedia.org/wiki/Discrete_logarithm">离散对数</a>，同样被认为是困难的。
+        </p>
+
+        <p>
+        求解离散对数的最佳已知算法是<a href="https://en.wikipedia.org/wiki/Pollard's_rho_algorithm_for_logarithms">Pollard rho 对数算法</a>，其运算量正比于 √(2<sup>N</sup>)，其中 2<sup>N</sup> 是所选点生成的<b>循环子群</b>的大小，该子群通常被选为接近底层有限域的大小。基于椭圆曲线的协议一般选择大于 256 位的有限域，以获得相当于 128 位的安全强度。
+        </p>
+
+        <p>
+        格密码因用于“后量子”加密方案而闻名，可能是当今三大非对称加密家族中最强的一类。它依赖于修正整数格（高维空间中点距均匀的离散点阵）上方程中某类误差的困难性，即所谓的<a href="https://en.wikipedia.org/wiki/Learning_with_errors">带误差学习</a>问题。包括 NIST 标准化的 ML-KEM 在内的格密码系统同样需要很大的密钥长度；NIST 的中等规格格密钥为 15,616 位。
+        </p>
+
+        <p>
+        只要增大密钥长度就能让攻击者付出的算力远超用户加密所需的算力，就始终存在一个安全网来应对更好的攻击：继续增大密钥。
+        </p>
+
+        <h4>新的边界</h4>
+
+        <p>
+        2026 年 10 月，OpenAI 和 Anthropic 都发布了论文，为 <a href="https://en.wikipedia.org/wiki/Boolean_satisfiability_problem#3-satisfiability">3-SAT 问题</a>提供了新算法。取 N 个布尔变量，构造一组必须全部为真的子句，每个子句形如“A 或 B 或 C”，其中 A、B、C 是某个布尔变量或其否定。3-SAT 问题询问是否存在一种为变量赋真值或假值的方式，使整个子句列表为真。3-SAT 是一个典型的困难问题，其他困难问题都可以用它来表达，例如<a href="https://en.wikipedia.org/wiki/Knapsack_problem">背包问题</a>等许多问题都能改写为 3-SAT。
+        </p>
+
+        <p>
+        <a href="https://shivakintali.github.io/papers/ETH.pdf">新发现的算法</a>能以次指数时间求解 3-SAT：对任意给定的正常数 ε，都能在时间渐近正比于 2<sup>εN</sup> 内求解。ε 越小，算法前期需要做的准备工作越多，但对足够大的输入，这些开销不会超过它节省的时间。该论文推翻了长期以来的<a href="https://en.wikipedia.org/wiki/Exponential_time_hypothesis">指数时间假设</a>（ETH）——该假设认为 3-SAT 无法如此快速地求解。由于 3-SAT 如此通用，在 ETH 被推翻不到一天之后，就有人发表了用同一理论框架在次指数时间内分解整数的方法。
+        </p>
+
+        <p>
+        直到 10 月底，这一思路才被应用到椭圆曲线上，结果没有那么惊人。马克斯·普朗克与波鸿鲁尔大学的研究人员发表的算法，求解离散对数的时间渐近正比于 N<sup>1/√(ln ln log₂N)</sup>，比 Pollard rho 算法更快。
+        </p>
+
+        <p>
+        但要注意，这些新算法是<a href="https://en.wikipedia.org/wiki/Galactic_algorithm">“星系级”算法</a>：对足够大的输入更快，但对实际规模的输入仍然更慢。这就是为什么它们的运行时间只以渐近比例给出，而不给出具体数字。因此，利用这些新知识并不能更快地分解当前使用的公钥。然而，这些新结果为 RSA 和椭圆曲线公钥的长度设定了一个隐含的上限：超过某个阈值后，增大密钥长度不再能让攻击者的工作量比加密方的工作量增长得更快。由于算法只会不断改进，RSA 和椭圆曲线密码正被上下夹击——下方是算法进步（要求更大的密钥），上方是密钥尺寸的天花板。
+        </p>
+
+        <p>
+        目前这个上限还很遥远。椭圆曲线的交叉点大约在 2<sup>4096</sup> 位有限域附近。如果出现更高效的 3-SAT 算法，或者研究人员找到进一步的简化，这个数字可能会迅速下降。这项研究太新，暂时还没有后续论文，但从历史看，这类算法突破之后往往会出现一段快速进展期，直到研究再次撞墙。
+        </p>
+
+        <p>
+        复杂度理论研究者 Scott Aaronson 在<a href="https://scottaaronson.blog/?p=10387">近期的一篇博文</a>中说：
+        </p>
+
+        <blockquote class="bq">
+        我有确切消息，各实验室很快将发布一项理论密码分析领域的重大突破——但这项突破<em>不会</em>给任何当前部署的密码系统带来迫在眉睫的危险。我希望我能告诉你更多，但我不能公开发表。另外，与此无关的是，我听到了无穷无尽的传言和猜测，说实验室可能还掌握着别的东西，包括一些如果属实就会造成迫在眉睫危险的破解。我不得不认真对待这类传言，因为此前关于实验室数学突破的许多传言都被证明是真的；也因为仅从先验概率看，如果我们现有的所有密码协议在新近超级强大的 AI 数学家的冲击下丝毫未损，那简直是不可思议的好运。但在这方面我没有任何具体、可操作的信息。
+        </blockquote>
+
+        <p>
+        他的说法<a href="https://scottaaronson.blog/?p=10405">似乎</a>指的是 Anthropic 发现的一种在量子计算机上更快破解最常见格密码形式的方法。该算法同样是“星系级”的，而且只适用于所有困难格问题中的一个子集，因此格密码承受的压力小于椭圆曲线密码。尽管如此，这肯定不会是密码学相关算法突破的终点。
+        </p>
+
+        <p>
+        我们从未有过证明，表明非对称密码所依赖的问题是困难的；只有一种感觉——基于数学家数十年的工作尚未让这些问题变得容易得多。现在，我们确切地知道，这些问题在严格的数学意义上并不困难，只是在经济和工程意义上困难。实际上，过去几个月的发现并未改变我们加密系统的安全性和可行性；但在情感上，或许是时候反思我们的数字安全究竟建立在哪些假设之上，以及我们是否愿意继续信任它们。
+        </p>
+    </div>
+</div>
+<div class="article" id="article2">
+    <div class="article-header">
+        <span class="article-category">内核 / 安全</span>
+        <h2>加固系统调用分发</h2>
+        <div class="article-meta">
+            <span>作者：Jonathan Corbet</span>
+            <span>2026年12月2日</span>
+            <span><a href="https://lwn.net/Articles/1110591/" target="_blank">英文原文</a></span>
+        </div>
+    </div>
+    <div class="article-body">
+        <p>
+        内核的大量工作都是响应系统调用，每个系统调用都有一个唯一的编号。内核收到系统调用请求时，必须把这个编号映射到内核中要调用的具体函数。这个分发操作显然必须谨慎完成；如果分发失控，系统的完整性与安全性会在随之而来的混乱中丧失。因此，攻击者经常把系统调用分发作为攻陷系统的切入点，也就不足为奇了。多年来，人们为加固内核的这一部分做了大量工作；Peter Zijlstra 在 11 月初提交的<a href="https://lwn.net/ml/all/20261102112549.714541309@infradead.org">补丁系列</a>，是一组旨在提升这一关键内核操作安全性的小改动。
+        </p>
+
+        <p>
+        由于系统调用由一个较小的整数标识，显而易见的分发方式是使用某种 <tt>switch</tt> 语句：
+        </p>
+
+        <pre>
+    switch (sys_call_number) {
+      case 0: return sys_read(args);
+      case 1: return sys_write(args);
+      /* x86_64 上还有 471 个 */
+    };
+</pre>
+
+        <p>
+        x86_64 的实际实现可以在 <a href="https://elixir.bootlin.com/linux/v7.3.4/source/arch/x86/entry/syscall_64.c#L34"><tt>arch/x86/entry/syscall_64.c</tt></a> 中看到，当然不可避免地涉及一些宏魔法。当编译器看到这条语句时，其逻辑反应是创建一张指向系统调用实现函数的长表，然后（经过边界检查后）把 <tt>switch</tt> 实现为一次间接调用，以系统调用编号作为该表的索引。结果在空间和时间上都很高效。
+        </p>
+
+        <p>
+        然而，这也是一个安全弱点。当 CPU 处于推测执行状态时，它可能用远超范围的 syscall 编号产生调用，导致（推测性地）执行意料之外的代码。因此，包含推测执行防御的内核配置也会使用 <tt>-fno-jump-tables</tt> 编译器选项构建内核，强制编译器生成对系统调用编号空间做二分查找来找到正确函数的代码。结果更慢、更大，但也消除了间接调用，从而不再需要在系统调用分发路径中使用 <a href="https://support.google.com/faqs/answer/7625886">retpoline</a>，而 retpoline 本身也有性能代价。
+        </p>
+
+        <p>
+        Zijlstra 系列中的<a href="https://lwn.net/ml/all/20261102114000.436794287@infradead.org">第一个补丁</a>简单地让 x86 内核构建在所有情况下都使用 <tt>-fno-jump-tables</tt>，而不管其他配置如何。结果是不同内核配置之间更加一致，并且可以移除系统调用路径中的一些推测执行屏障。
+        </p>
+
+        <p>
+        这一改动还有另一个好处。当前系统越来越多地使用<a href="https://lwn.net/Articles/1098670/">前向边缘控制流完整性</a>（CFI）作为防御攻陷的手段。内核中任何进行间接函数调用的地方都是攻击者的潜在目标，使用跳转表时的系统调用分发只是其中一个例子。控制流完整性通过为打算作为间接调用目标的函数的前序代码添加特殊标记来防御非预期的间接调用；运行时每当执行间接调用，就会检查该标记是否存在，否则产生陷阱。某些实现还能确保被调用函数的原型符合调用者的预期。
+        </p>
+
+        <p>
+        当系统调用分发<i>不</i>使用跳转表实现时，内核中就没有代码会间接调用任何系统调用实现函数。这反过来意味着，这些函数可以被明确标记为<i>不是</i>合法的间接调用目标；该系列的<a href="https://lwn.net/ml/all/20261102114000.771366690@infradead.org">第四个补丁</a>正是这样做的。结果是内核中数百个潜在目标函数不再能被间接调用，使能够破坏间接调用的攻击者更难攻陷系统。
+        </p>
+
+        <p>
+        同时，<a href="https://lwn.net/ml/all/20261102114000.661335545@infradead.org">第三个补丁</a>把当前在系统调用分发路径中放置断点和内核探测（kprobe）的能力形容为“<q>不幸的</q>”。在那个位置拦截内核执行，可能为一系列操作打开大门，比如添加一个新的私有系统调用，而内核开发者宁愿避免这种情况。这个补丁旨在阻止这种事发生；理解它需要一些背景知识。
+        </p>
+
+        <p>
+        通常，所有内核代码都对“插桩”开放——可以放置 kprobe、tracepoint 等。但也有一些地方不允许这样做，通常是因为它们会在敏感位置扰乱内核运行，或者因为插桩子系统本身没有准备好在那里被调用。不应以这种方式访问的函数用 <tt>noinstr</tt> 属性声明，例如 <a href="https://elixir.bootlin.com/linux/v7.3.4/source/drivers/cpuidle/cpuidle.c#L211"><tt>cpuidle_enter_state()</tt></a> 的定义。以这种方式标记的函数会被放入一个插桩无法触及的特殊可执行段。
+        </p>
+
+        <p>
+        那么，当一个 <tt>noinstr</tt> 函数调用另一个允许插桩的函数时会怎样？答案完全取决于上下文。在根本不安全使用插桩的地方，这样的调用就是错误；它会让代码在调用链的更深处受到干扰。构建过程中处理已编译内核代码的 <tt>objtool</tt> 工具会检查这类调用，发现时发出警告，从而防止引入此类错误。
+        </p>
+
+        <p>
+        另一些时候，只有 <tt>noinstr</tt> 函数本身需要保护，但它可以安全地调用其他允许插桩的函数。针对这种情况，有一对宏——<tt>instrumentation_begin()</tt> 和 <tt>instrumentation_end()</tt>——用来标记 <tt>noinstr</tt> 函数内可以安全调用其他非 <tt>noinstr</tt> 函数的部分。这些宏在代码中放置 <tt>objtool</tt> 可以跟踪的标记，并且可以嵌套多层。
+        </p>
+
+        <p>
+        系统调用分发应当受到插桩保护，但它调用的实际系统调用实现函数则应该允许插桩。因此，看起来合理的做法是：把分发函数标记为 <tt>noinstr</tt>，然后用 <tt>instrumentation_begin()</tt> 和 <tt>instrumentation_end()</tt> 调用包住分发函数内部那个大的 <tt>switch</tt> 语句。然而，这样做有性能代价。
+        </p>
+
+        <p>
+        消除分发函数 <tt>switch</tt> 语句的跳转表有上述好处，还有另一个好处：由于该语句中每个 <tt>case</tt> 都形如“<tt>return some_function()</tt>”，这些 case 可以实现为尾调用，执行直接跳转到被调用函数，避免创建新栈帧以及被调用函数结束时额外的 <tt>return</tt> 开销。不幸的是，<tt>instrumentation_end()</tt> 必须添加一条 <tt>nop</tt> 指令作为其特殊标记的目标，这会破坏尾调用优化。
+        </p>
+
+        <p>
+        该补丁系列<a href="https://lwn.net/ml/all/20261102114000.552033727@infradead.org">新增</a>了另一个宏 <tt>instrumentation_weak()</tt>，其效果是允许插桩一直持续到 <tt>noinstr</tt> 函数结束。与现有宏不同，它不可嵌套，因此必须谨慎使用。由于没有结束标记，尾调用优化不再受阻。在该系列中，x86 系统调用分发函数获得了 <tt>noinstr</tt> 注解和一处 <tt>instrumentation_weak()</tt> 调用。
+        </p>
+
+        <p>
+        <a href="https://lwn.net/ml/all/20261102114000.994159236@infradead.org">最后一步</a>是用 <tt>__noendbr</tt> 注解标记系统调用分发函数（以及少数其他函数），表明它们不能被间接调用。在当前内核中，由于已有保护措施，情况可能已经如此：启动时，内核（借助 <tt>objtool</tt> 生成的列表）会清除所有地址未被在任何地方取用、因而不会被间接调用的函数的特殊标记（该标记表示合法的间接调用目标），使今后对它们的间接调用变得不可能。<tt>__noendbr</tt> 注解则无条件提供同样的保护。
+        </p>
+
+        <p>
+        对这个补丁系列的评论相对平静，最有实质内容的评论大概要数对 <tt>instrumentation_weak()</tt> 这个名字的<a href="https://lwn.net/ml/all/awJjRvCwceyMA8Nw@jpoimboe/">抱怨</a>。该系列目前还没有进入 linux-next。不过在 7.5 合并窗口开启之前，这仍有可能发生；似乎没有令人信服的理由不以这些方式保护系统调用分发函数。
+        </p>
+    </div>
+</div>
+<div class="article" id="article3">
+    <div class="article-header">
+        <span class="article-category">内核 / 驱动模型</span>
+        <h2>手动绑定驱动，内核该不该被“污染”？</h2>
+        <div class="article-meta">
+            <span>作者：Jonathan Corbet</span>
+            <span>2026年11月25日</span>
+            <span><a href="https://lwn.net/Articles/1103714/" target="_blank">英文原文</a></span>
+        </div>
+    </div>
+    <div class="article-body">
+        <p>
+        在 7.4 合并窗口的<a href="https://lwn.net/Articles/1101211/">早期</a>，Greg Kroah-Hartman 应用了一个<a href="https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=fcbfaffee51a452cc8efcbaa3b88ec4595678424">补丁</a>，让用户空间手动把设备驱动绑定或解绑到设备时，内核就被标记为 tainted（已污染）。这个改动本意是防御 fuzzer 产生的大量虚假 bug 报告，但结果也妨碍了一些真实用例。经过讨论，该补丁已被回退；不过这一情况暗示，这里需要一个更好的内核接口。
+        </p>
+
+        <p>
+        系统启动时面对一长串设备，每个设备都需要连接到合适的驱动。建立这种连接通常交给总线级代码处理。有些总线提供的信息足够多，找到正确驱动只需在表中查找设备 ID；另一些情况下则可能需要参考额外的设备树文件，才知道有哪些设备以及在哪里找到它们。弄清楚之后，总线就会把设备与其驱动绑定，此后一切（希望）正常工作。
+        </p>
+
+        <p>
+        不过，用户空间可以改变这些绑定。sysfs 中每个驱动条目都有一对文件，称为 <tt>unbind</tt> 和 <tt>bind</tt>。向 <tt>unbind</tt> 文件写入设备 ID 会断开指定设备与驱动的连接，向 <tt>bind</tt> 文件写入 ID 则会把设备连接到新驱动；Kroah-Hartman 在 <a href="https://lwn.net/Articles/143397/">2005 年的文章</a>中概述了它的工作方式。另有一套独立机制，即每个设备 sysfs 目录中的 <a href="https://docs.kernel.org/driver-api/driver-model/binding.html#driver-override"><tt>driver_override</tt> 文件</a>，可以用来覆盖该设备的正常绑定过程。两种机制都能让设备绑定到用户选择的驱动。
+        </p>
+
+        <p>
+        毫不意外，这些机制可以用来在运行中的系统上制造各种混乱。如果一个网络驱动被告知去驱动显示控制器，结果好的可能性很小。根据被合并的补丁的说法，fuzzer 已经变本加厉地利用了这种能力：
+        </p>
+
+        <blockquote class="bq">
+        这个 API 多年来一直被滥用，最近更遭到 syzbot 等工具的大规模“fuzzing 攻击”——它决定尝试把任意驱动随机绑定到任意类型的设备上，造成大量不必要的错误，并让毫不知情的新开发者产生毫无意义的内核补丁。
+        </blockquote>
+
+        <p>
+        他的应对办法是：每当驱动绑定被手动改变，就添加一个新的 taint 标志。该标志会出现在后续任何内核崩溃报告中，让开发者知道发生过不寻常的事情，从而把这些报告当作低优先级问题处理。这个想法本应不会打扰任何人：手动绑定驱动通常只有开发者才会做，而且该操作本身仍然像以前一样成功。
+        </p>
+
+        <p>
+        但事实证明，手动绑定并不限于开发者；有些虚拟化相关功能依赖它。内核的 <a href="https://docs.kernel.org/driver-api/vfio.html">VFIO</a> 子系统旨在支持为设备使用替代驱动。具体来说，它用于把某个设备直接提供给虚拟机，并使用 I/O 内存管理单元（IOMMU）阻止该虚拟机访问其他设备或攻陷主机系统。直接访问设备比经过 virtio 层性能更高，自然很有吸引力。但设置 VFIO 设备需要先解绑主机系统可能已绑定到该设备的任何驱动，再绑定 VFIO 的用户空间驱动。Alex Williamson <a href="https://lwn.net/ml/all/20261023181326.0dc2f7ed@shazbot.org">描述</a>了这一改动的结果：
+        </p>
+
+        <blockquote class="bq">
+        实际上 VFIO 的每一个用例都依赖这种行为。我们先把默认驱动从设备上解绑，然后使用 driver_override 和 drivers_probe。这意味着现在每一个带设备直通的 hypervisor、每一个用户空间驱动用例，都会得到一个被污染的内核。这看起来是一次显著的回归。
+        </blockquote>
+
+        <p>
+        他说，没有别的方式可以做到这一点；VFIO 不可能预先声明所有可能被交给它的设备的 ID。这个决定必须在用户空间做出。正如 Leon Romanovsky <a href="https://lwn.net/ml/all/20261026122243.GA28851@unreal">指出</a>的，支持把单个设备拆分为多个“虚拟功能”的 <a href="https://docs.kernel.org/PCI/pci-iov-howto.html">SR-IOV 子系统</a>也非常依赖设备重绑定能力。Jason Gunthorpe <a href="https://lwn.net/ml/all/20261026224611.GB1685504@ziepe.ca">描述</a>了机密计算用例，其中用户空间必须执行配置和手动驱动绑定，才能让系统进入可用状态。
+        </p>
+
+        <p>
+        Kroah-Hartman 起初不愿接受回退补丁的建议，他<a href="https://lwn.net/ml/all/2026102437-vista-unsoiled-b089@gregkh">告诉</a> Williamson：“<q>这从来就不是最佳实践，你们把一个调试选项当成了一个正当用例。</q>”他<a href="https://lwn.net/ml/all/2026102637-buggy-mothball-2a08@gregkh">建议</a>干脆移除相关设备的内核驱动，并说无论如何，添加 taint 标志并不算回归。Michal Pecio <a href="https://lwn.net/ml/all/20261027070300.4c45616a.michal.pecio@gmail.com">回应</a>说，用户“<q>不会为了一时兴起在一次性 VM 里试点东西，就重启系统来把某个内核驱动从 PCI 设备上踢掉</q>”；他指出，用户常常对同一设备的某个实例使用内核驱动，而对另一个实例使用 VFIO 之类的子系统；他还指出，运行着“taint 时 panic”标志的系统肯定会注意到这次回归。
+        </p>
+
+        <p>
+        不过最终，Kroah-Hartman <a href="https://lwn.net/ml/all/2026102849-turkey-series-ac07@gregkh">让步</a>并回退了相关补丁，表示会尝试把它改造成未来可以接受的形式。目前还不清楚那会是什么样子。也许真正需要的是重新思考把设备绑定到驱动的接口。可以设计一个新接口，用于确有明确需要把驱动替换为专用替代驱动的场景；而对于毫无意义的连接，则至少要把系统标记为已污染。
+        </p>
+    </div>
+</div>
+<div class="article" id="article4">
+    <div class="article-header">
+        <span class="article-category">发行版 / Fedora</span>
+        <h2>Fedora 46 将移除 DNF4 与模块化支持</h2>
+        <div class="article-meta">
+            <span>作者：Joe Brockmeier</span>
+            <span>2026年11月30日</span>
+            <span><a href="https://lwn.net/Articles/1108358/" target="_blank">英文原文</a></span>
+        </div>
+    </div>
+    <div class="article-body">
+        <p>
+        Fedora 项目在 2024 年 10 月的 <a href="https://fedoramagazine.org/announcing-fedora-linux-41/">Fedora 41</a> 中<a href="https://lwn.net/Articles/969640/">切换到 DNF5</a>——这是对 <a href="https://docs.fedoraproject.org/en-US/quick-docs/dnf/">DNF 包管理器</a>的 C++ 重写。然而，遗留 DNF4 技术栈的残余仍存在于发行版以及用于构建和发布 Fedora Linux 的工具链中。彻底移除 DNF4 组件之前，还需要更多规划和移植工作。经过数周审议和讨论，<a href="https://docs.fedoraproject.org/en-US/fesco/">Fedora 工程指导委员会（FESCo）</a>已<a href="https://forge.fedoraproject.org/fesco/tickets/issues/3702#issuecomment-1378786">开绿灯</a>，批准推进一项<a href="https://fedoraproject.org/wiki/Changes/RemoveModularityAndDNF4Support">变更提案</a>，最终移除遗留 DNF4 软件栈以及对<a href="https://fedoraproject.org/wiki/FAQ/Glossary#Fedora_Modularity">模块化计划</a>（允许多个组件具有不同生命周期）的支持。
+        </p>
+
+        <p>
+        该提案由发布工程团队的 Fellipe Henrique、Petr Pisar 等人提出，<a href="https://fedoraproject.org/wiki/Changes/RemoveModularityAndDNF4Support#Summary">要求移除</a>“<q>整个遗留 DNF4 软件栈</q>”，包括 <a href="https://github.com/rpm-software-management/dnf#dandified-yum-4"><tt>dnf</tt> 4.x</a> 命令行工具、<a href="https://github.com/rpm-software-management/microdnf#microdnf"><tt>microdnf</tt></a>、<a href="https://github.com/rpm-software-management/libdnf#libdnf"><tt>libdnf</tt> v1</a>，以及若干 Python 模块和 DNF 插件。这也最终让 Fedora 可以退役用于处理模块元数据文件的 C 库 <a href="https://github.com/fedora-modularity/libmodulemd#libmodulemd"><tt>libmodulemd</tt></a>。
+        </p>
+
+        <p>
+        模块化本意是让用户独立于发行版其他部分更新特定项目。例如，用户可能想用最新最好的 Python 版本，又不打扰系统里用 Python 写的工具。但模块化计划<a href="https://lwn.net/Articles/805180/">饱受问题困扰</a>，最终在 2024 年被<a href="https://fedoraproject.org/wiki/Changes/RetireModularity">退役</a>。Fedora 从 2024 年的 Fedora 39 起就停止构建模块，但各种 DNF4 软件仍继续依赖 <tt>libmodulemd</tt>。随着这项变更，Fedora 包管理将完全依赖 <a href="https://github.com/rpm-software-management/dnf5#dnf5">DNF5</a>。
+        </p>
+
+        <p>
+        提案列举了该计划的<a href="https://fedoraproject.org/wiki/Changes/RemoveModularityAndDNF4Support#Benefit_to_Fedora">多项好处</a>。对用户而言，其一是避免 DNF4 与 DNF5 之间的冲突。虽然不建议在同一系统上运行两者，但用户可能因为过时脚本（例如）意外触发 DNF4，导致事务历史损坏、配置处理不一致等问题。
+        </p>
+
+        <p>
+        摆脱 DNF4 也让 DNF 开发者能够甩掉遗留代码（鉴于 LLM 被用于扫描漏洞，遗留代码比以往更是负担），至少在 Fedora 中可以完全专注 DNF5 技术栈。毫无疑问，开发者还得在接下来的十年里继续处理 Red Hat Enterprise Linux 的 DNF4 bug。
+        </p>
+
+        <h4>依赖与讨论</h4>
+
+        <p>
+        切断 DNF4 也有缺点，主要是移除遗留代码所需的工作。提案列出了一份<a href="https://fedoraproject.org/wiki/Changes/RemoveModularityAndDNF4Support#DNF4_/_python3-dnf_/_libdnf_Reverse_Dependencies">长长的清单</a>，列出依赖即将退役的 DNF4 组件的软件包，包括用于组装发行版的 Fedora 基础设施工具、系统管理工具，以及不少尚无 DNF5 替代品的 DNF 插件。这些软件要么需要更新为使用 DNF5 等价物，要么将在 Fedora 46 中退役。
+        </p>
+
+        <p>
+        当 Aoife Moloney 在 fedora-devel 邮件列表<a href="https://lwn.net/ml/all/CAJqbrbfOqUZ938ZVjfw0d5gRRp+65JQxjjrsWEf6okaXYAmFEA@mail.gmail.com">宣布</a>该变更提案以供讨论时，Zbigniew Jędrzejewski-Szmek 对此<a href="https://lwn.net/ml/all/as5iZRdjf6dysJOY@kawka3.in.waw.pl">表示兴奋</a>：“<q>太好了！这早就该做了，我们终于完成向 dnf5 的过渡吧。</q>”不过 FESCo 成员“Maxwell G”较为克制。他<a href="https://lwn.net/ml/all/f9f0d44f-c1bf-427f-b4ca-10ef6cf81840@gtmx.me">表示</a>，乐见 <tt>libmodulemd</tt> 和旧的 DNF4 栈消失，但担心变更提案中把遗留软件包在 Fedora 仓库里多保留一个发布周期的应急方案。他希望提案指出最关键、必须从 DNF4 移植出去的组件——比如发布工程脚本——“<q>然后把这些移植工作的实际完成作为 dnf4 退役的阻塞条件</q>”。
+        </p>
+
+        <p>
+        模块化在 Fedora 社区里几乎没人喜欢，但 Remi Collet 是其中之一。他<a href="https://lwn.net/ml/all/21682062-f920-482f-97b2-cc3541b3e06d@FamilleCollet.com">表示</a>，自己仍在自己的仓库里用它管理 PHP、Redis 和 Valkey 等软件：“<q>所以在真正的替代方案出现之前，请保留模块化。</q>”Richard W.M. Jones <a href="https://lwn.net/ml/all/20261014114543.GM31067@redhat.com">建议</a>，容器才是模块化的“<q>真正替代方案</q>”，因为容器允许构建包含不同软件包组合的环境。Kevin Fenzi <a href="https://lwn.net/ml/all/atENX2EiGD6etlM5@orm.scrye.com">想知道</a>能否保留 <tt>libmodulemd</tt>，让 DNF5 插件来处理它，而不是要求 DNF5 原生支持模块化。Jędrzejewski-Szmek <a href="https://lwn.net/ml/all/atEXqPM_9uU6zR3R@kawka3.in.waw.pl">说</a>，模块化仍有少数用户，“<q>但现在它已是一个如此边缘的特性，不值得让基础工具链变得复杂</q>”。
+        </p>
+
+        <p>
+        Miro Hrončok <a href="https://lwn.net/ml/all/1e0263f0-deb4-42d0-a82d-c632f0a8068d@redhat.com/">认为</a>，变更提案没有承认用户脚本会因为 DNF4 组件移除而受影响。他举了由 DNF 插件提供的 <tt>/usr/bin/repoquery</tt> 为例，担心 DNF4 插件消失时会有数以百计的用户和打包者脚本受到影响。他还说，Fedora 中重建 Python 的发布工程工具需要改用 <tt>libdnf5</tt>，但变更提案没有考虑对发布工程的影响。Adam Williamson <a href="https://lwn.net/ml/all/5e8c7cc2633ba55f69f3909a7a4b17b1a712679c.camel@fedoraproject.org/">说</a>，可以直接用 <tt>dnf repoquery</tt> 代替：“<q>我早就习惯这种切换了。</q>”Hrončok <a href="https://lwn.net/ml/all/7da51536-3988-4c85-9570-d3ba44f9c96c@redhat.com/">同意</a>可以这么做，但认为 Fedora 应当出于用户考虑提供命令名的向后兼容。
+        </p>
+
+        <h4>批准</h4>
+
+        <p>
+        变更实施前必须得到 FESCo 批准。在 <a href="https://forge.fedoraproject.org/fesco/tickets/issues/3702">FESCo 工单</a>中，Maxwell G <a href="https://forge.fedoraproject.org/fesco/tickets/issues/3702#issuecomment-1369463">重申</a>了他在 fedora-devel 讨论中的担忧，并对提案给出“<q>程序性 -1</q>”。他后来<a href="https://forge.fedoraproject.org/fesco/tickets/issues/3702#issuecomment-1371344">补充</a>说，自己支持移除 DNF4：“<q>我只是希望我们以确保关键组件不被破坏的方式来做。</q>”FESCo 成员 Neal Gompa <a href="https://forge.fedoraproject.org/fesco/tickets/issues/3702#issuecomment-1369466">呼应</a>了这些担忧：“<q>没有移植计划，这就变成了一项没有预算的强制要求，软件包会被重新拉回 Fedora。我们需要先切实努力把我们的东西移植到 DNF5。</q>”
+        </p>
+
+        <p>
+        这些反对意见引发了相当多的讨论，并发现了 DNF4 的其他若干依赖，例如 Fedora 发布验证测试中使用的 <a href="https://forge.fedoraproject.org/quality/relvalconsumer#relvalconsumer"><tt>revalconsumer</tt></a>。用于创建 Fedora 某些镜像版式的 <a href="https://coreos.github.io/rpm-ostree/">rpm-ostree</a> 工具仍在使用 <tt>libdnfv4</tt>，但 Timothée Ravier <a href="https://forge.fedoraproject.org/fesco/tickets/issues/3702#issuecomment-1377985">表示</a>这应该不会受移除 DNF4 软件包的影响，因为它把该依赖捆绑在自己内部，而不是依赖单独的包。
+        </p>
+
+        <p>
+        在 <a href="https://meetbot.fedoraproject.org/meeting_matrix_fedoraproject-org/2026-11-17/fesco.2026-11-17-18.01.log.html">11 月 17 日 FESCo 会议</a>讨论之后，该变更提案以六票赞成、零票反对获得批准，“<q>附加条件是变更负责人在退役 dnf4 栈之前，跟踪并处理 fesco/releng 工单中提到的所有基础设施/应用</q>”。
+        </p>
+
+        <p>
+        如果一切顺利，绝大多数 Fedora 用户不会注意到任何变化；不过很可能出现一些边缘情况，打包者和其他用户发现依赖 DNF4 的脚本失效。另一个值得关注的点是，移除 DNF4 软件包会如何影响基于 Fedora 的发行版——例如 <a href="https://aws.amazon.com/linux/">Amazon Linux</a>、<a href="https://azure.microsoft.com/en-us/products/azure-linux">Azure Linux</a>、<a href="https://universal-blue.org/">Universal Blue</a> 衍生版等。
+        </p>
+    </div>
+</div>
+<div class="article" id="article5">
+    <div class="article-header">
+        <span class="article-category">内核 / BPF</span>
+        <h2>增加一层间接：让 BPF 程序可以更大</h2>
+        <div class="article-meta">
+            <span>作者：Daroc Alden</span>
+            <span>2026年11月19日</span>
+            <span><a href="https://lwn.net/Articles/1106537/" target="_blank">英文原文</a></span>
+        </div>
+    </div>
+    <div class="article-body">
+        <p>
+        从历史上看，BPF 验证器的工作方式是追踪程序中每一条可能的执行路径，并在每条指令处检查各种安全属性是否成立。这行得通，但在控制流复杂的程序中，可能导致需要检查的状态数量呈指数级增长。内核核心 BPF 维护者之一 Alexei Starovoitov 分享了一组<a href="https://lwn.net/ml/all/20261105204513.2230344-1-alexei.starovoitov@gmail.com/">补丁</a>，大幅重构了验证器跟踪状态的方式，以缓解这种指数爆炸。
+        </p>
+
+        <p>
+        验证器本身已经有一些消除冗余状态的方法。例如，在主验证过程之前，它会进行数据流分析，确定在任何给定点上哪些 BPF 寄存器正在使用。之后，如果两个待探索状态仅在某个从未被读取的寄存器的值上不同，它们就可以被合并为一个。
+        </p>
+
+        <p>
+        这些简化对传统 BPF 程序效果很好，因为程序员有一定自由度，可以用便于这些简化生效的方式编写算法。然而，Starovoitov 希望看到<a href="https://lwn.net/Articles/1075067/">现有 Rust 库能在 BPF 中使用</a>，这是他<a href="https://lwn.net/ml/bpf/20261026025943.404450-1-alexei.starovoitov@gmail.com/">推动</a>让 BPF 程序更易编写和维护的一项行动的一部分。那些库并不是针对 BPF 验证器编写的，因此包含会导致指数爆炸的控制流模式。
+        </p>
+
+        <p>
+        Starovoitov 的解决方案是：通过围绕状态集合重构验证器的主遍历过程，增加验证器可以合并为一条的控制流路径数量。验证器本来就已经以抽象方式跟踪某些寄存器值，因此单个状态实际上代表一组可能的值。例如，某个状态可以记录寄存器 <tt>r1</tt> 恰好等于 5，或者它包含 3 到 7 之间的某个数。验证器用<a href="https://lwn.net/Articles/977815/">自定义结构</a>跟踪可能值的集合，该结构可以表示有符号和无符号值的常见模式。转向跟踪状态集合（每个状态又跟踪一个值集合），本质上为验证器提供了又一层记录手段，用来发现并合并冗余路径。
+        </p>
+
+        <p>
+        不过，为 BPF 程序中的每一条指令都跟踪一个状态集合代价太高。因此，Starovoitov 的补丁集把状态集合关联到每个基本块的第一条指令上。当验证器在探索程序控制流路径的过程中回到某个基本块的起点时，它会检查当前状态是否可以合并到已有的某个状态中。
+        </p>
+
+        <p>
+        这种设计需要改变验证器考虑控制流路径的顺序。在 Starovoitov 的补丁集之前，验证器采用深度优先检查：沿一条控制流路径一直走到程序出口，然后回溯到路径上最后一个可能的分叉点。在处理与基本块关联的状态集合时，这会浪费工作：当后续状态加入某个集合时，已有的分析很可能没有覆盖该状态的需求，从而需要重新检查那条控制流路径。因此，该补丁集<a href="https://lwn.net/ml/all/20261105204513.2230344-20-alexei.starovoitov@gmail.com/">改为按拓扑顺序遍历基本块</a>，在考虑某个基本块之前，先访问它所有（非循环的）前驱。
+        </p>
+
+        <p>
+        对于哪些状态可以被丢弃、合并或加入基本块的状态集合，实际判断也很有意思。最简单的情况是当前验证器状态是已有某个状态的子集。此时验证器可以判定，针对当前状态要做的安全检查已经对更一般的状态做过了，因此可以安全地停止探索这个分支。另一个简单情况是当前状态比集合中某个已有状态更一般。此时仍需进一步探索，但更一般的状态可以替换掉集合中更具体的那个，从而可能让未来的探索更早结束。
+        </p>
+
+        <p>
+        当没有状态之间严格地一个比另一个更一般或更具体时，验证器就必须做出选择。两个状态可以合并成一个更一般的状态（Starovoitov 的补丁集把这种操作称为<a href="https://lwn.net/ml/all/20261105204513.2230344-6-alexei.starovoitov@gmail.com/">join</a>），也可以把新状态加入被跟踪的状态集合。这两种选择是在精确性（保持两个状态分离）与减少内存使用（合并它们）之间做权衡。理想情况下，验证器应当确切知道合并两个状态何时会丢失之后会被证明有必要的信息。遗憾的是，时间旅行还没有发明出来，所以它只能用一系列启发式规则来近似判断。
+        </p>
+
+        <p>
+        <a href="https://lwn.net/ml/all/20261105204513.2230344-8-alexei.starovoitov@gmail.com/">这个补丁</a>中的基本算法检查 join 补丁中较为简单的状态合并代码能否合并两个状态。<a href="https://lwn.net/ml/all/20261105204513.2230344-14-alexei.starovoitov@gmail.com/">后面一个补丁</a>则加入了从 BPF 自测试中各类示例代码提炼出的更细致、带条件的规则。
+        </p>
+
+        <p>
+        有趣的是，这些启发式规则会根据内存使用情况动态开关。验证器跟踪的每个状态集合都有最大大小；当集合接近该大小时，验证器就更倾向于合并状态而不是保持分离。希望这样能让验证器对小程序保持精确，同时对大程序优雅地退化为更粗粒度的检查。
+        </p>
+
+        <p>
+        当验证器确实以丢失信息的方式合并状态时，大部分问题来自丢失了不同变量之间的关系。例如，如果一段代码的正确性依赖于两个数字之差，合并状态就可能抹掉这个信息：
+        </p>
+
+        <pre>
+    if (c) {
+        i = 3;
+        n = 4;
+    } else {
+        i = 7;
+        n = 8;
+    }
+
+    array[n - i]
+</pre>
+
+        <p>
+        如果验证器分别跟踪“<tt>i = 3; n = 4</tt>”和“<tt>i = 7; n = 8</tt>”这两个状态，它就能判断该数组访问始终是索引 1。如果合并成“<tt>3 &lt;= i &lt;= 7; 4 &lt;= n &lt;= 8</tt>”，验证器就无法判断数组访问是否总是指向某个固定索引；它可能访问 -3 到 5 之间任意偏移，导致程序验证失败。由于验证小程序时状态合并不那么激进，这最可能出现在大型复杂程序中，而这类程序本来也不太可能通过旧的验证器。
+        </p>
+
+        <h4>效果</h4>
+
+        <p>
+        Starovoitov 在封面信中给出了一些对比数据，说明使用和不使用他的补丁时验证器检查的指令数。有些特别复杂的 <a href="https://lwn.net/Articles/922405/">sched_ext</a> 程序分别从超过 1,000,000 条指令降到 17,893 条，以及从 131,088 条降到 196 条。对于带复杂循环的程序，这些提升尤为明显。
+        </p>
+
+        <p>
+        特别是，如果验证器看不出某个循环会在设定次数内终止，也无法通过新近合并的<a href="https://lwn.net/Articles/1076121/">标量演化</a>分析理解它，它就会自动插入一条 <a href="https://lwn.net/Articles/964381/"><tt>may_goto</tt> 指令</a>并激进合并循环状态，直到分析收敛。最终结果是，BPF 程序不再可能因为包含无限循环而被拒绝；相反，程序的运行时间将由运行时检查来限定。
+        </p>
+
+        <p>
+        尽管 Starovoitov 的改动主要针对让当前无法通过验证的大型 BPF 程序得以通过，它们也加速了现有程序的验证。新的验证器设计处理 BPF 自测试时，分析的指令数减少 63%，内存占用减少 18%，时间减少 27%。因此，即使补丁集增加了要跟踪的状态和要执行的检查，被探索的控制流路径数量减少仍让验证器整体更快。
+        </p>
+
+        <p>
+        该补丁集目前是第二版，对于如此大规模的验证器改动，收到的评审并不多。多数评论集中在<a href="https://lwn.net/ml/bpf/20261026025943.404450-1-alexei.starovoitov@gmail.com/">较早的版本</a>上，Ihor Solodrai <a href="https://lwn.net/ml/bpf/fbb26ce0-00a0-42ba-abc6-82c3c6201d8a@linux.dev/">请</a> Starovoitov 检查该改动是否对现有程序有不利影响。Starovoitov <a href="https://lwn.net/ml/all/DMNPFLLMPZ4K.2G7GCW06P0T72@gmail.com/">计划</a>发送第三版补丁集，修复 Sashiko 发现的一个 bug。
+        </p>
+
+        <p>
+        有了这最新一组改动，BPF 子系统正稳步走向支持用普通 Rust 代码编写的程序。这种变化能否让编写 BPF 程序如 Starovoitov 所愿那样容易，还有待观察。
+        </p>
+    </div>
+</div>
+<div class="article" id="article6">
+    <div class="article-header">
+        <span class="article-category">发行版 / openSUSE</span>
+        <h2>把 Agama 安装器带入 openSUSE Tumbleweed</h2>
+        <div class="article-meta">
+            <span>作者：Joe Brockmeier</span>
+            <span>2026年11月20日</span>
+            <span><a href="https://lwn.net/Articles/1107830/" target="_blank">英文原文</a></span>
+        </div>
+    </div>
+    <div class="article-body">
+        <p>
+        <a href="https://opensuse.org/">openSUSE 项目</a>研发 <a href="https://agama-project.github.io/">Agama 安装器</a>已有四年；它在 2025 年<a href="https://lwn.net/Articles/1019688/">openSUSE Leap 16.0</a> 发布时成为默认安装器，并被其他 openSUSE 版本采用。现在，项目正准备在 <a href="https://get.opensuse.org/tumbleweed/">Tumbleweed</a>——这个滚动发行版本应是更新和新功能最先落地的地方——全面转向 Agama。即便如此，社区仍担心失去 <a href="https://yast.opensuse.org/">YaST</a> 的部分遗留功能，以及在内存较小的系统上安装 Tumbleweed 会受到影响。
+        </p>
+
+        <p>
+        Agama 自 2022 年起开始开发；当时维护 YaST 的 SUSE 团队认定<a href="https://lwn.net/Articles/974969/">是时候从头开始</a>做一个新的安装器项目了。最初的计划是在其他系统管理任务中继续使用 YaST——但在 2025 年 4 月 <a href="https://news.opensuse.org/2025/04/30/leap-16-enters-beta/">Leap 16.0 beta</a> 发布时，openSUSE 宣布<a href="https://lwn.net/Articles/1020408/">退役 YaST</a>。Agama 取代 YaST 成为系统安装器，<a href="https://github.com/shundhammer/myrlyn#readme">Myrlyn</a> 成为默认图形包管理器，<a href="https://lwn.net/Articles/965434/">Cockpit</a> 则被用于系统管理。
+        </p>
+
+        <p>
+        在表面上最稳定的 openSUSE 版本 Leap 转向 Agama 一年多之后，Tumbleweed 终于也要迈出这一步。11 月 9 日，Dominique Leuenberger <a href="https://lwn.net/ml/all/25dc17608876044c104f92016ef5e4b52b8da387.camel%40opensuse.org/">宣布</a> Tumbleweed 终于要赶上 Leap，计划在 2026 年底前切换到 Agama。他解释说，项目对 Tumbleweed 上 Agama 与 YaST 的“功能对等”设置了<a href="https://news.opensuse.org/2025/04/30/leap-16-enters-beta/">更高的门槛</a>，但 Agama 进展迅速；此外，既然 YaST 已不再活跃开发，“<q>继续依赖它风险越来越大</q>”。
+        </p>
+
+        <p>
+        Leuenberger 说，openSUSE 项目其实已经发布过一段时间基于 Agama 的 Tumbleweed 网络安装镜像，“<q>只是因为它没有放在标准 ISO 目录里，很多人可能没注意到</q>”。项目刚刚增加了第二个镜像，带有一组经过挑选的软件包，用于离线安装。他还说，项目正在为其 <a href="https://en.opensuse.org/openSUSE:OpenQA">openQA 测试系统</a>启用完整测试覆盖，“<q>以确保稳定性与基于旧 YaST 的安装器相当</q>”。
+        </p>
+
+        <h4>软件包与分区</h4>
+
+        <p>
+        Leuenberger 提到，切换到新安装器带来的变化之一是：用户将无法在安装过程中选择单个软件包，这是为了简化安装而有意做出的设计选择。Linux 安装器这样做已有一段时间趋势：21 世纪初，在安装时选择单个软件包很常见，而如今很少有 Linux 发行版还在安装时提供这种挑选能力。他在公告末尾邀请用户测试安装器并提供反馈。用户确实提出了一些反馈。
+        </p>
+
+        <p>
+        并非所有人都欢迎失去软件包选择能力。David Rankin 称之为“ deal breaker”（不可接受的条件）：“<q>我一直做最小化 X 安装，再加上想要的桌面和软件包选择，一步步走过去挑选单个软件包。如果 Agama 做不到这一点，它就还没准备好，不应该强加给 [Tumbleweed] 用户。</q>”Shawn Dunn <a href="https://lwn.net/ml/all/ebcd4026-47fa-44d9-82bc-bca3f7bfefaf@cloverleaf-linux.org/">回复</a>说，很大程度上用 Ruby 编写的 YaST 在下一次 Ruby 更新后不太可能继续工作：“<q>所以并没有多少选择，除非你愿意站出来继续维护 YaST。</q>”
+        </p>
+
+        <p>
+        Felix Miata <a href="https://lwn.net/ml/all/67dbfe76-f80e-edc7-58a7-6277ef8f0bb4@earthlink.net">表示</a>，二十多年前正是安装时选择和反选软件包的能力让他迷上了 SUSE：“<q>从一开始就避免不需要/不必要的软件，比装完后再剔除容易得多，从而保持安装精简，并最小化 SSD 写入（和故障）、[重复]时间和带宽消耗。</q>”他补充说，自己曾有过 SSD 没能撑过保修期的糟糕经历，这解释了为什么希望尽量减少写入。
+        </p>
+
+        <p>
+        Michal Suchánek <a href="https://lwn.net/ml/all/avHLtnOOwbpqdVUy%40kunlun.suse.cz/">担心</a>失去软件包选择能力以及磁盘分区方面的变化。他说自己安装 Leap 16.0 时无法创建使用 LVM 和 RAID 的磁盘布局，想知道 Agama 现在是否支持像他这样的布局。在 Suchánek 和其他人经过长谈之后，Andrei Borzenkov <a href="https://lwn.net/ml/all/81d64232-c017-4821-822e-ae4a99328889@gmail.com/">回复</a>说，2026 年 5 月发布的 Agama 已经加入了他需要的 LVM 支持。
+        </p>
+
+        <p>
+        讨论中，Malcolm Lewis <a href="https://lwn.net/ml/all/20261109132847.6a8cbaed@grover.homelinux.org/">说</a>，在他学会使用 Agama profile 之后，openSUSE 安装变得轻而易举：“<q>插上 Agama 安装器镜像，插上带 autoinst.json 的 [驱动器]，启动，去冲杯咖啡回来就装好了。</q>”Agama 支持<a href="https://documentation.suse.com/sles/16.0/html/SLES-x86-64-agama-automated-installation/index.html">自动化、无人值守安装</a>：这需要设置一个称为 profile 的 <a href="https://documentation.suse.com/sles/16.0/html/SLES-x86-64-agama-automated-installation/index.html#introduction-agama-installation-profile-structure">JSON 文档</a>，描述定制系统的安装参数。它比手动安装更灵活；例如，用户可以提供复杂的分区布局和要安装的软件包列表。不过，让用户为了安装 openSUSE 去学一种配置语言，<a href="https://lwn.net/ml/all/avLespseEv_zG9_f@kunlun.suse.cz/">并不让 Suchánek 满意</a>：“<q>我不认为要求用户仅仅为了装操作系统就得学一门新的配置 DSL [领域专用语言]，是我们应该追求的用户体验。连 Gentoo 都不要求这样。</q>”
+        </p>
+
+        <p>
+        Ancor Gonzalez Sosa <a href="https://lwn.net/ml/all/fe0b6099-3094-43de-b0f2-25008b9b1f41@suse.de/">辩称</a>，用户并不需要学 DSL 来安装 openSUSE，只有当用户想要诸如指定“<q>一份完全定制的单个软件包安装清单，超出安装器提供的精选模式</q>”这样的功能时才需要。他说，自己不知道还有其他 Linux 发行版提供 Suchánek 想要的那些高级配置选项。Neal Gompa <a href="https://lwn.net/ml/all/CAEg-Je-QCkFyUTAsCUwGEd-8ebRUhoEh_MXN+hykM7CNe8ZKjg@mail.gmail.com/">说</a>，Agama 只是在做 Fedora 安装器 Anaconda 15 年前做过的同样取舍：“<q>Agama 本质上是在重新实现 Anaconda 当时的功能集。</q>”
+        </p>
+
+        <p>
+        Leuenberger <a href="https://lwn.net/ml/all/e55e2c40f7312a63d9daa9de336f8105505cc485.camel@opensuse.org/">问</a> Suchánek 多久装一次机器，才会需要有选择单个软件包的能力。他说，安装器里有这个功能固然很好，但用户也可以在安装完成后安装或移除软件包。如果某个特定配置需要反复复制很多次，那么“<q>在安装器里选择/反选软件包是达成这一目标最不划算的办法。想到 salt/ansible 之类的工具会更合适。</q>”
+        </p>
+
+        <h4>技术债与内存占用</h4>
+
+        <p>
+        讨论中还有其他各种对 YaST 功能损失的抱怨，有关于继续维护其中一部分的想法，也有关于维护特殊用例功能有多难的反向意见。Gompa <a href="https://lwn.net/ml/all/CAEg-Je_8d40pytq_pAHFXQRXm2sUFPn1sfDzcRZjUA=zqzy-TQ@mail.gmail.com/">认为</a>，YaST 的复杂度实在太高，无法继续维持：
+        </p>
+
+        <blockquote class="bq">
+        整个软件套件极其复杂，横跨三种编程语言，其中一种还是专门为 YaST 定制的语言。这个项目在 20 多年前的 v2 重写之后，基本上从未做过一次梳理、重构或大改。这字面意义上就是几十年的技术债。
+        </blockquote>
+
+        <p>
+        Giacomo Comes <a href="https://lwn.net/ml/all/avU7Xm1H7DG1PsRA@storage/">说</a>，这场讨论清楚地表明，许多参与评论的人在此之前对 Agama“<q>几乎没有经验</q>”。他说，如果 Agama 的 GUI 做不到某件事，可以用 profile 或其他办法做到。维护 openQA 中 Agama 部分测试代码的 Santiago Zarate <a href="https://lwn.net/ml/all/CAAnGafO8duEevg_z9yJahDUZEkY_1nPc7x+P5cSvBvmw798LLw@mail.gmail.com/">表示</a>，安装时的交互式软件包选择适合一次性场景，“<q>但经常用起来很糟糕（纯粹个人观点）</q>”。他认为安装时选软件包“<q>就是个坏主意</q>”。
+        </p>
+
+        <p>
+        对部分用户来说，资源占用是更实际的顾虑。Dominik Heidler <a href="https://lwn.net/ml/all/b7052bda-6acb-4861-adcd-e70df618a5e1@suse.de/">表示失望</a>，因为他无法在只有 2GB 内存的机器上安装 Leap 16.0：“<q>我转而用了 Tumbleweed，用 YaST 安装一切正常。</q>”他说，如果仅仅因为安装器内存占用就让用户无法使用旧硬件，那会很可惜。这引发了一场关于可能变通办法的讨论，比如使用 Agama 的纯文本模式，或<a href="https://agama-project.github.io/docs/overview/remote">在另一台系统上使用 Web 浏览器完成安装</a>。
+        </p>
+
+        <p>
+        撇开资源受限系统和边缘用例不谈，基于 YaST 的 Tumbleweed 安装日子似乎即将结束。Leuenberger 曾表示，预计 2026 年底前，基于 Agama 的镜像链接会出现在 <a href="https://get.opensuse.org/">openSUSE 下载站点</a>上。
+        </p>
+    </div>
+</div>
+<div class="article" id="briefs">
+    <div class="article-header">
+        <span class="article-category">社区简讯</span>
+        <h2>📝 Brief items（社区简讯）</h2>
+        <div class="article-meta">
+            <span>LWN.net Weekly Edition for December 3, 2026</span>
+            <span><a href="https://lwn.net/Articles/1108402/" target="_blank">英文原文</a></span>
+        </div>
+    </div>
+    <div class="article-body">
+        <h3>安全</h3>
+        <h4><a href="https://lwn.net/Articles/1108552/">PHP 发布四个安全版本，修复严重漏洞</a></h4>
+        <p>
+        PHP 项目宣布发布 <a href="https://www.php.net/ChangeLog-8.php#8.5.13">8.5.13</a>、<a href="https://www.php.net/ChangeLog-8.php#8.4.28">8.4.28</a>、<a href="https://www.php.net/ChangeLog-8.php#8.3.37">8.3.37</a> 和 <a href="https://www.php.net/ChangeLog-8.php#8.2.36">8.2.36</a>。每个版本都包含若干安全与 bug 修复，其中包括多个可能导致远程代码执行的严重漏洞修复。根据项目 11 月 18 日的<a href="https://www.php.net/archive/2026.php#2026-11-18-1">发布前公告</a>，所有严重级别的漏洞“<q>都需要非默认配置或不常见的设置</q>”。细节参见发布说明；Linux 厂商和项目应很快发布更新包。
+        </p>
+        <p><a href="https://lwn.net/Articles/1108552/#Comments">评论（4 条）</a></p>
+
+        <h3>内核开发</h3>
+        <h4><a href="https://lwn.net/Articles/1111122/">内核发布状态</a></h4>
+        <p>
+        <b>当前开发内核为 7.4-rc5</b>，于 11 月 29 日<a href="https://lwn.net/Articles/1110301/">发布</a>。Linus 的发布说明写道：
+        </p>
+        <blockquote>
+        <p>换句话说，什么都有一点。或者更准确地说，不是“一点”那么少。没有什么看起来特别奇怪——有*大量*针对错误路径等问题的小修复，正是那些 LLM 特别擅长发现、现实中却很少触发的东西……但一旦触发，做对了真是太好了……请继续测试。</p>
+        </blockquote>
+        <p>
+        本次发布共收到来自 3,260 位开发者的 22,200 个非合并变更集，其中 915 人是首次为内核做贡献。发布历史如下：
+        </p>
+        <table class="info-box">
+            <tr><th>RC</th><th>日期</th><th>提交数</th></tr>
+            <tr><td>v7.4-rc1</td><td>2026-11-01</td><td>19,780</td></tr>
+            <tr><td>v7.4-rc2</td><td>2026-11-08</td><td>990</td></tr>
+            <tr><td>v7.4-rc3</td><td>2026-11-15</td><td>876</td></tr>
+            <tr><td>v7.4-rc4</td><td>2026-11-22</td><td>997</td></tr>
+            <tr><td>v7.4-rc5</td><td>2026-11-29</td><td>1,121</td></tr>
+        </table>
+        <p>
+        更多细节见 <a href="https://lwn.net/ksdb/releases/v7.4/">LWN KSDB 的 v7.4 页面</a>。
+        </p>
+        <p>
+        <b>稳定版更新</b>：<a href="https://lwn.net/Articles/1108910/">7.3.6</a>、<a href="https://lwn.net/Articles/1108911/">6.18.65</a>、<a href="https://lwn.net/Articles/1108912/">6.12.119</a>、<a href="https://lwn.net/Articles/1108913/">6.6.163</a>、<a href="https://lwn.net/Articles/1108914/">6.1.193</a>、<a href="https://lwn.net/Articles/1109274/">5.15.226</a> 和 <a href="https://lwn.net/Articles/1108915/">5.10.275</a> 于 11 月 23 日发布，随后 <a href="https://lwn.net/Articles/1110573/">7.3.7</a>、<a href="https://lwn.net/Articles/1110574/">6.18.66</a> 和 <a href="https://lwn.net/Articles/1110575/">6.12.120</a> 于 11 月 30 日发布。最后两个 5.x 稳定内核 <a href="https://lwn.net/Articles/1110635/">5.15.227</a> 和 <a href="https://lwn.net/Articles/1110636/">5.10.276</a> 于 12 月 1 日发布。
+        </p>
+        <p><a href="https://lwn.net/Articles/1111122/#Comments">评论（暂无）</a></p>
+
+        <h4><a href="https://lwn.net/Articles/1110590/">本周名言</a></h4>
+        <blockquote>
+        <p>白痴 + LLM = 噩梦。专家 + LLM（通常）好得多，只要没喝迷魂汤 :)。改一句提示词解决不了其中任何问题。</p>
+        </blockquote>
+        <p>&mdash; <a href="https://lwn.net/ml/all/aw2ii6q7H51U75hU@gremlin">Lorenzo Stoakes</a></p>
+        <blockquote>
+        <p>底线是，我开始被大量 AI 生成的报告淹没，这些报告还附带完全捏造的复现步骤。我预计下一波 AI 生成的补丁会用完全虚构的设备去攻击驱动内部 API。</p>
+        </blockquote>
+        <p>&mdash; <a href="https://lwn.net/ml/all/20261129140030.GM774860@unreal">Leon Romanovsky</a></p>
+        <p><a href="https://lwn.net/Articles/1110590/#Comments">评论（暂无）</a></p>
+
+        <h3>发行版</h3>
+        <h4><a href="https://lwn.net/Articles/1109269/">CachyOS 2026 年 11 月版发布</a></h4>
+        <p>
+        基于 <a href="https://archlinux.org/">Arch Linux</a>、以性能为导向的发行版 <a href="https://cachyos.org/">CachyOS</a> 宣布了<a href="https://cachyos.org/blog/2611-november-release/">2026 年 11 月版</a>。值得注意的变化包括：用于回滚损坏系统的新恢复环境（“cachyos-recovery”）、为需要 EAC 的游戏提供 Easy Anti-Cheat（EAC）v2 支持、CachyOS Package Installer 2.0.0 等。
+        </p>
+        <p><a href="https://lwn.net/Articles/1109269/#Comments">评论（36 条）</a></p>
+
+        <h4><a href="https://lwn.net/Articles/1110329/">openSUSE 2026 年董事会选举结果</a></h4>
+        <p>
+        openSUSE 项目<a href="https://news.opensuse.org/2026/11/27/opensuse-board-election-2026-results/">公布</a>了近期董事会选举结果。五个席位候选人角逐三个空缺，当选者为 Ihno Krumreich、Jeff Mahoney 和 Martin Pluskal。548 名 openSUSE 项目成员有资格投票，共 268 人投票，投票率 48.9%。
+        </p>
+        <blockquote>
+        <p>如果你喜欢翻旧账，包括今天结果在内的完整选举历史都在 <a href="https://en.opensuse.org/openSUSE:Board_history">openSUSE Board history</a> wiki 页面上。读过<a href="https://lists.opensuse.org/archives/list/project@lists.opensuse.org/thread/YWGTJO6E3AU2P4AJSA76NKTKGI7T6S7J/">董事会会议纪要</a>的人已经知道，我们这些选举官员不得休息。我们将在 Hack Week 26 之后紧接着于 12 月 7 日至 21 日进行另一次投票，这次是针对治理提案。</p>
+        </blockquote>
+        <p>项目正在寻找更多成员担任<a href="https://en.opensuse.org/openSUSE:Election_officials">选举官员</a>，详情见原文。</p>
+        <p><a href="https://lwn.net/Articles/1110329/#Comments">评论（暂无）</a></p>
+
+        <h4><a href="https://lwn.net/Articles/1110585/">code.opensuse.org 即将关闭</a></h4>
+        <p>
+        <a href="https://code.opensuse.org/">code.opensuse.org</a> forge 系统的关闭<a href="https://lwn.net/ml/all/bc-6b0c7500-15-192bd740@71155287">公告</a>已经发出，生效日期为 12 月 7 日。“<q>它长期违反我们的政策，而且由于稳定性和安全问题，很可能早已对社区的用处有限。</q>”
+        </p>
+        <p><a href="https://lwn.net/Articles/1110585/#Comments">评论（1 条）</a></p>
+
+        <h4><a href="https://lwn.net/Articles/1109662/">Pop!_OS 26.04 LTS 发布</a></h4>
+        <p>
+        System76 <a href="https://system76.com/blog/post/pop_os-26-04-lts-has-landed">宣布</a>发布基于 Ubuntu 26.04 LTS 的 Pop!_OS 26.04 LTS。值得注意的特性包括绘图板支持、自动更新、若干新的 COSMIC 应用等。使用 Pop!_OS 24.04 LTS 的用户将在 12 月获得更新。LWN <a href="https://lwn.net/Articles/984638/">上次报道</a> Pop!_OS 及其 COSMIC 桌面早期版本是在 2024 年 8 月。
+        </p>
+        <p><a href="https://lwn.net/Articles/1109662/#Comments">评论（2 条）</a></p>
+
+        <h4><a href="https://lwn.net/Articles/1110588/">Raspberry Pi OS 发布方式将改变</a></h4>
+        <p>
+        由于 LLM 发现的安全漏洞大量涌入，Raspberry Pi <a href="https://www.raspberrypi.com/news/a-new-approach-to-raspberry-pi-os-releases/">宣布</a>将加快安装镜像的发布频率，并把浏览器安装改为安装后的可选项：
+        </p>
+        <blockquote>
+        <p>过去，我们只在做出重大改动时才更新发布镜像——通常每几个月一次。但从现在起，<a href="https://www.raspberrypi.com/software/operating-systems/">下载页面</a>上的镜像将每天更新。你下载的镜像会包含最近几天发布的所有最新补丁和修复，是最新的。当然，你仍应继续定期更新它，但至少你从一个我们尽可能安全的系统开始。</p>
+        <p>为了进一步强化这一点，并考虑到相当大比例的漏洞利用是在浏览器中发现的，我们不再在下载镜像中包含 Chromium 或 Firefox。过去，运行首次启动向导时，你会被提示选择哪一个作为默认浏览器；现在那个页面改为提供为你安装其中一个的选项。对于从不需要使用浏览器的人来说，这意味着系统上根本不会有浏览器，因此任何基于浏览器的漏洞都不可能影响他们。</p>
+        </blockquote>
+        <p><a href="https://lwn.net/Articles/1110588/#Comments">评论（15 条）</a></p>
+
+        <h3>开发</h3>
+        <h4><a href="https://lwn.net/Articles/1111126/">Mastodon 5.0 发布</a></h4>
+        <p>
+        Mastodon 联邦宇宙平台<a href="https://blog.joinmastodon.org/2026/12/mastodon-5.0/">5.0 版</a>已发布。值得注意的变化包括多项用户界面调整、把审核工具集中到单一页面、一项减少账号删除时向其他服务器发送通知数量的性能修复等。
+        </p>
+        <p><a href="https://lwn.net/Articles/1111126/#Comments">评论（3 条）</a></p>
+
+        <h4><a href="https://lwn.net/Articles/1109478/">Firefox 161.0 发布</a></h4>
+        <p>
+        Firefox 浏览器<a href="https://www.firefox.com/en-US/firefox/161.0/releasenotes/">161.0 版</a>已发布。值得注意的变化包括<a href="https://support.mozilla.org/en-US/kb/customize-keyboard-shortcuts-firefox">可为复制当前标签页 URL 分配快捷键</a>、新增 <a href="https://www.firefox.com/en-US/features/tab-groups/">标签组</a>菜单项，以及<a href="https://connect.mozilla.org/t5/discussions/coming-in-firefox-161-choose-which-websites-always-use-the-built/td-p/147674#M60589">内置 VPN 可按站点开关</a>。该版本还包含<a href="https://www.mozilla.org/en-US/security/advisories/mfsa2026-131/">多项安全修复</a>。
+        </p>
+        <p><a href="https://lwn.net/Articles/1109478/#Comments">评论（18 条）</a></p>
+
+        <h4><a href="https://lwn.net/Articles/1108818/">Beyls：LLVM 重新授权工作收官</a></h4>
+        <p>
+        Kristof Beyls 在 LLVM 讨论论坛<a href="https://discourse.llvm.org/t/wrapping-up-llvms-relicensing-effort/92906">发布总结</a>，宣布项目认定<a href="https://discourse.llvm.org/t/holiday-update-on-llvms-relicensing-effort/50649">重新授权工作</a>历时八年已成功完成。
+        </p>
+        <blockquote>
+        <p>自 2018 年以来，我们一直在请求过往贡献者为他们的作品重新授权。自 2019 年 1 月 19 日起，新的贡献都采用 Apache-2.0 WITH LLVM-exception 许可。在此之前贡献的代码采用 LLVM 早期许可（UIUC/NCSA，部分运行时库为 MIT），因此我们需要获得原作者许可才能转换。[……] 如今，LLVM 历史上所有贡献的代码行中，超过 99.5% 已被新许可覆盖、因过小而不适用版权，或已不在仓库中。</p>
+        </blockquote>
+        <p>
+        LLVM 不会“<q>永远追逐最后那一点点</q>”，而是结束这项工作。任何在 2019 年 1 月 19 日之前贡献过代码、且尚未签署重新授权协议、又不希望自己的贡献以 Apache-2.0 with LLVM-exception 提供的贡献者，仍可与项目联系，确保其代码带有适当的 SPDX 许可证标识。
+        </p>
+        <p><a href="https://lwn.net/Articles/1108818/#Comments">评论（3 条）</a></p>
+
+        <h4><a href="https://lwn.net/Articles/1108555/">PHP 8.6.0 发布</a></h4>
+        <p>
+        PHP <a href="https://www.php.net/archive/2026.php#2026-11-19-4">8.6.0 版</a>已发布。值得注意的变化包括轮询 API、新的 <tt>clamp()</tt> 函数、<tt>SortDirection</tt> 枚举和 <tt>\Time\Duration</tt> 类。详情见“<a href="https://www.php.net/releases/8.6/en.php#features">8.6 新特性</a>”及<a href="https://www.php.net/ChangeLog-8.php#8.6.0">变更日志</a>。
+        </p>
+        <p><a href="https://lwn.net/Articles/1108555/#Comments">评论（暂无）</a></p>
+
+        <h4><a href="https://lwn.net/Articles/1108561/">PostgreSQL 19 发布</a></h4>
+        <p>
+        PostgreSQL 全球开发组<a href="https://www.postgresql.org/about/news/postgresql-19-released-3449/">宣布</a>发布 PostgreSQL 19。值得注意的特性包括引入 <tt>REPACK (CONCURRENTLY)</tt> 命令，可在不中断正在进行的操作的情况下优化表；通过新的 <tt>pg_plan_advice</tt> 扩展更好地控制计划稳定性和查询性能；以及多项性能改进。
+        </p>
+        <p>
+        9 月，LWN <a href="https://lwn.net/Articles/1092003/">报道过</a>原定纳入本版的若干特性被移除。完整的新特性和变更列表见<a href="https://www.postgresql.org/docs/19/release-19.html">发布说明</a>。
+        </p>
+        <p><a href="https://lwn.net/Articles/1108561/#Comments">评论（暂无）</a></p>
+
+        <h4><a href="https://lwn.net/Articles/1108817/">Vim Classic 8.3.1 发布</a></h4>
+        <p>
+        <a href="https://vim-classic.org/">Vim Classic</a> 是 Vim 的一个长期支持分支，维护时不使用 LLM 辅助，其 <a href="https://vim-classic.org/news/vim-8.3.1-released.html">8.3.1 版</a>已发布。
+        </p>
+        <blockquote>
+        本版本包含截至 Vim 8.2.3237 的适用 Vim 补丁，包括大量 bug 修复、次要特性以及对 Vim 插件的兼容性改进。本版本还从 Vim Classic 中移除了 Python 2 支持。
+        </blockquote>
+        <p>完整变更列表见 sourcehut 上的<a href="https://git.sr.ht/~sircmpwn/vim-classic/refs/v8.3.1">页面</a>。</p>
+        <p><a href="https://lwn.net/Articles/1108817/#Comments">评论（12 条）</a></p>
+
+        <h4><a href="https://lwn.net/Articles/1110285/">开发名言</a></h4>
+        <blockquote>
+        <p>我厌倦了这样一类人：作为志愿者加入社区，找到了朋友和工作，然后决定把社区变成一群远程办公的同事，没有任何支持结构，完全脱离贡献的社区和社交属性。自由与开源软件在他们那里只是一种制胜的开发与管理方法论——即使面对大量开源代码，这也非常可疑。</p>
+        <p>我厌倦了一个被极度优化、只为迎合单一所有者项目心血来潮的领域，以至于每个社区都被拆散来适应这个模子，唯一把项目维系在一起的是把平台和应用绑定在一起的 API 纽带。</p>
+        <p>分享代码的本意是分担负担、在彼此的项目中互相帮助；如果我们顺便帮一群公司赚了钱，那只是网络效应，并不是这项事业的终点。我们忘记了这一点，如今它反过来咬了我们。</p>
+        </blockquote>
+        <p>&mdash; <a href="https://www.bassi.io/articles/2026/11/27/exit-music-for-a-film/">Emmanuele Bassi</a></p>
+        <blockquote>
+        <p>当计算机史学家书写这一刻时，他们会记得 2026 年 11 月 25 日这一天：</p>
+        <p>Donald Knuth 暂停了他五十年来审阅和回复其著作错误报告的工作，原因是 LLM 提交的报告太多，不堪重负。</p>
+        <p>必须做出改变，否则我们将失去许多在数字层面连接我们的珍贵实践。</p>
+        </blockquote>
+        <p>&mdash; <a href="https://social.coop/@natematias/117700067209882965">J. Nathan Matias</a></p>
+        <p><a href="https://lwn.net/Articles/1110285/#Comments">评论（8 条）</a></p>
+
+        <h3>其他</h3>
+        <h4><a href="https://lwn.net/Articles/1109691/">Dave Täht 获 Jonathan B. Postel 服务奖</a></h4>
+        <p>
+        互联网协会<a href="https://www.internetsociety.org/blog/2026/11/postel-awardee-dave-taht-made-every-millisecond-count/">宣布</a>，Jonathan B. Postel 服务奖授予 Dave Täht，以表彰他为改善互联网所做的诸多努力。
+        </p>
+        <blockquote>
+        <p>Täht 的遗产留在尼加拉瓜的社区中心——他在那里扩展网络连接，并首次意识到解决 bufferbloat 的紧迫性；留在每一次与亲人无延迟的视频通话中；留在外太空——Täht 帮助 Starlink 解决了延迟挑战；也留在他多年来指导和结交的无数人身上，他们会一直努力，直到 bufferbloat 不再妨碍乐队排练。</p>
+        </blockquote>
+        <p>对于认识他的人来说，Dave 仍被深深怀念；这个奖项他当之无愧。</p>
+        <p><a href="https://lwn.net/Articles/1109691/#Comments">评论（11 条）</a></p>
+
+        <p><em>页面编辑：Daroc Alden</em></p>
+    </div>
+</div>
+<div class="article" id="announcements">
+    <div class="article-header">
+        <span class="article-category">公告</span>
+        <h2>📢 Announcements（公告）</h2>
+        <div class="article-meta">
+            <span>LWN.net Weekly Edition for December 3, 2026</span>
+            <span><a href="https://lwn.net/Articles/1108403/" target="_blank">英文原文</a></span>
+        </div>
+    </div>
+    <div class="article-body">
+        <div class="info-box">
+            <p>本期公告涵盖 2026 年 11 月 26 日至 12 月 2 日（安全更新）以及 12 月 3 日至 2027 年 2 月 1 日（CFP 与活动）的内容。为便于阅读，安全更新按发行版汇总统计，内核补丁按子系统分类并择要列出。</p>
+        </div>
+
+        <h3>发行版与系统管理简报</h3>
+        <ul>
+            <li><a href="https://distrowatch.com/weekly.php?issue=20261123">DistroWatch Weekly</a>（11月23日）、<a href="https://distrowatch.com/weekly.php?issue=20261130">11月30日</a></li>
+            <li><a href="https://f-droid.org/en/2026/11/24/twif.html">This week in F-Droid</a>（11月24日）</li>
+            <li><a href="https://abompard.fedorapeople.org/twif/2026/11-16-to-11-22/">This week in Fedora</a>（11月23日）、<a href="https://abompard.fedorapeople.org/twif/2026/11-23-to-11-29/">11月30日</a></li>
+            <li><a href="https://dominique.leuenberger.net/blog/2026/11/tumbleweed-review-of-the-week-2026-47/">openSUSE Tumbleweed Review of the Week</a>（11月20日）</li>
+            <li><a href="https://discourse.ubuntu.com/t/ubuntu-weekly-newsletter-issue-971/92114">Ubuntu Weekly News</a>（11月16日）、<a href="https://discourse.ubuntu.com/t/ubuntu-weekly-newsletter-issue-972/92359">11月23日</a></li>
+        </ul>
+
+        <h3>开发简报</h3>
+        <ul>
+            <li><a href="https://sachachua.com/blog/2026/11/2026-11-23-emacs-news/">Emacs News</a>（11月23日）、<a href="https://sachachua.com/blog/2026/11/2026-11-30-emacs-news/">11月30日</a></li>
+            <li><a href="https://blog.nightly.mozilla.org/2026/11/23/new-urlbar-design-fixed-macos-27-browser-imports-and-more-these-weeks-in-firefox-issue-212/">These Weeks in Firefox</a>（11月23日）、<a href="https://blog.nightly.mozilla.org/2026/11/30/new-classic-themes-plus-devtools-and-webdriver-improvements-these-weeks-in-firefox-issue-213/">11月30日</a></li>
+            <li><a href="https://lwn.net/Articles/1108816/">What's cooking in git.git</a>（11月19日）、<a href="https://lwn.net/Articles/1109287/">11月23日</a>、<a href="https://lwn.net/Articles/1109733/">11月25日</a>、<a href="https://lwn.net/Articles/1110328/">11月29日</a></li>
+            <li><a href="https://thisweek.gnome.org/posts/2026/11/twig-275/">This Week in GNOME</a>（11月20日）、<a href="https://thisweek.gnome.org/posts/2026/11/twig-276/">11月27日</a></li>
+            <li><a href="https://golangweekly.com/issues/625">Golang Weekly</a>（11月20日）、<a href="https://golangweekly.com/issues/626">11月27日</a></li>
+            <li><a href="https://koha-community.org/koha-community-newsletter-november-2026/">Koha Community Newsletter</a>、<a href="https://lwkd.info/2026/20261120">Last Week in Kubernetes Development</a>（11月20日、<a href="https://lwkd.info/2026/20261122">11月22日</a>）</li>
+            <li><a href="https://blog.documentfoundation.org/blog/2026/11/30/libreoffice-project-and-community-recap-november-2026/">LibreOffice 项目与社区回顾</a>（11月30日）</li>
+            <li><a href="https://llvmweekly.org/issue/673">LLVM Weekly</a>（11月23日）、<a href="https://llvmweekly.org/issue/674">11月30日</a></li>
+            <li><a href="https://matrix.org/blog/2026/11/20/this-week-in-matrix-2026-11-20/">This Week in Matrix</a>（11月20日）、<a href="https://matrix.org/blog/2026/11/27/this-week-in-matrix-2026-11-27/">11月27日</a></li>
+            <li><a href="https://lwn.net/Articles/1109307/">OCaml Weekly News</a>（11月24日）、<a href="https://lwn.net/Articles/1110627/">12月1日</a>；<a href="http://perlweekly.com/archive/800.html">Perl Weekly</a>（11月23日）、<a href="http://perlweekly.com/archive/801.html">11月30日</a></li>
+            <li><a href="https://blogs.kde.org/2026/11/21/this-week-in-plasma-cjk-text-input-and-performance/">This Week in Plasma</a>（11月21日）、<a href="https://blogs.kde.org/2026/11/28/this-week-in-plasma-emoji-on-screen-keyboard/">11月28日</a></li>
+            <li><a href="https://pycoders.com/issues/762">PyCoder's Weekly</a>（11月24日）、<a href="https://pycoders.com/issues/763">12月1日</a>；<a href="https://coredispatch.xyz/editions/13">Python Core Dispatch</a>（11月30日）</li>
+            <li><a href="https://rakuweekly.blog/2026/11/23/2026-47-foundation-models/">Weekly Rakudo News</a>（11月23日）、<a href="https://rakuweekly.blog/2026/11/30/2026-48-first-mutsu/">11月30日</a>；<a href="https://rubyweekly.com/issues/827">Ruby Weekly News</a>（11月19日）、<a href="https://rubyweekly.com/issues/828">11月26日</a></li>
+            <li><a href="https://this-week-in-rust.org/blog/2026/11/18/this-week-in-rust-678/">This Week in Rust</a>（11月18日）、<a href="https://this-week-in-rust.org/blog/2026/11/25/this-week-in-rust-679/">11月25日</a></li>
+            <li><a href="https://meta.wikimedia.org/wiki/Special:FeedItem/technews/20261123000000/en">Wikimedia Tech News</a>（11月23日）、<a href="https://meta.wikimedia.org/wiki/Special:FeedItem/technews/20261130000000/en">11月30日</a></li>
+        </ul>
+
+        <h3>内核发布</h3>
+        <ul>
+            <li><a href="https://lwn.net/Articles/1110301/">Linux 7.4-rc5</a>（11月29日）、<a href="https://lwn.net/Articles/1108899/">7.4-rc4</a>（11月22日）— Linus Torvalds</li>
+            <li><a href="https://lwn.net/Articles/1110573/">7.3.7</a>（11月30日）、<a href="https://lwn.net/Articles/1108910/">7.3.6</a>（11月23日）、<a href="https://lwn.net/Articles/1110574/">6.18.66</a>（11月30日）、<a href="https://lwn.net/Articles/1108911/">6.18.65</a>（11月23日）、<a href="https://lwn.net/Articles/1110575/">6.12.120</a>（11月30日）、<a href="https://lwn.net/Articles/1108912/">6.12.119</a>（11月23日）— Greg Kroah-Hartman</li>
+            <li><a href="https://lwn.net/Articles/1109504/">6.12.119-rt25</a>（11月24日）— Daniel Wagner；<a href="https://lwn.net/Articles/1109669/">GNU Linux-libre 6.12.119-gnu</a>（11月24日）— Freedo</li>
+            <li><a href="https://lwn.net/Articles/1108913/">6.6.163</a>（11月23日）、<a href="https://lwn.net/Articles/1108914/">6.1.193</a>（11月23日）、<a href="https://lwn.net/Articles/1110635/">5.15.227</a>（12月1日）、<a href="https://lwn.net/Articles/1109274/">5.15.226</a>（11月23日）、<a href="https://lwn.net/Articles/1110636/">5.10.276</a>（12月1日）、<a href="https://lwn.net/Articles/1108915/">5.10.275</a>（11月23日）— Greg Kroah-Hartman</li>
+        </ul>
+
+        <h3>会议纪要</h3>
+        <ul>
+            <li>Fedora FESCo 会议纪要（11月24日、12月1日）；openSUSE 董事会会议纪要（11月23日）；openSUSE 发布工程会议纪要（11月18日）</li>
+        </ul>
+
+        <h3>CFP 截止日期（2026年12月3日 — 2027年2月1日）</h3>
+        <table class="info-box">
+            <tr><th>截止日期</th><th>活动日期</th><th>活动</th><th>地点</th></tr>
+            <tr><td>12月19日</td><td>5月14日–16日</td><td><a href="https://pretalx.com/pycon-us-2027/">PyCon US</a></td><td>美国加州长滩</td></tr>
+            <tr><td>12月20日</td><td>2月1日</td><td><a href="https://pretalx.com/openembedded-workshop-2027/cfp">OpenEmbedded Workshop 2027</a></td><td>比利时布鲁塞尔</td></tr>
+            <tr><td>1月4日</td><td>3月20日–21日</td><td><a href="https://chemnitzer.linux-tage.de/2027/en/programm/call-for-lectures">Chemnitzer Linux Tage 2027</a></td><td>德国开姆尼茨</td></tr>
+            <tr><td>1月27日</td><td>4月27日–29日</td><td><a href="https://lwn.net/ml/all/20261119-lsfmm-2027-cfp-b7edcf7eee48@brauner">Linux Storage, Filesystem, Memory Management and BPF Summit</a></td><td>葡萄牙波尔图</td></tr>
+        </table>
+
+        <h3>活动（2026年12月3日 — 2027年2月1日）</h3>
+        <table class="info-box">
+            <tr><th>日期</th><th>活动</th><th>地点</th></tr>
+            <tr><td>12月1日–3日</td><td><a href="https://www.yoctoproject.org/event/virtual-summit-2026-12/">Yocto Project Virtual Summit 2026.12</a></td><td>线上</td></tr>
+            <tr><td>12月7日–9日</td><td><a href="https://events.linuxfoundation.org/open-source-summit-japan/">Open Source Summit Japan</a></td><td>日本东京</td></tr>
+            <tr><td>1月20日–22日</td><td><a href="https://2027.everythingopen.au/">Everything Open</a></td><td>澳大利亚布里斯班</td></tr>
+            <tr><td>1月30日–31日</td><td><a href="https://fosdem.org">FOSDEM 2027</a></td><td>比利时布鲁塞尔</td></tr>
+        </table>
+
+        <h3>安全更新汇总（2026年11月26日 — 12月2日）</h3>
+        <div class="info-box">
+            <p>本周共 <b>2,012</b> 条安全更新公告，按发行版分布如下：</p>
+            <ul>
+                <li>SUSE：419 条</li>
+                <li>Fedora：376 条</li>
+                <li>Oracle：361 条</li>
+                <li>AlmaLinux：269 条</li>
+                <li>Ubuntu：242 条</li>
+                <li>Red Hat：208 条</li>
+                <li>Debian：87 条</li>
+                <li>Mageia：35 条</li>
+                <li>Slackware：8 条</li>
+                <li>Gentoo：7 条</li>
+            </ul>
+        </div>
+
+        <h3>内核补丁（共 116 项，按子系统分类）</h3>
+        <p>下表为本周 LWN 收录的内核补丁要点，中文标题为意译；完整列表请参见英文原文。</p>
+
+        <h4>架构相关（11 项）</h4>
+        <ul>
+            <li><a href="https://lwn.net/Articles/1110198/">riscv：启用 kexec 交接与在线更新</a> — Chen Pei</li>
+            <li><a href="https://lwn.net/Articles/1110202/">m68k、bpf：加入初始 BPF JIT 编译器支持</a> — Kuan-Wei Chiu</li>
+            <li><a href="https://lwn.net/Articles/1110212/">ARM64 PMU 分区</a> — Colton Lewis</li>
+            <li><a href="https://lwn.net/Articles/1110213/">syscalls：为所有架构加入共享表</a> — André Almeida</li>
+            <li><a href="https://lwn.net/Articles/1110227/">arm64 上 HVO 支持的又一次尝试</a> — James Houghton</li>
+            <li><a href="https://lwn.net/Articles/1110230/">unwind：面向 x86、arm64 和 riscv 的最小 DWARF CFI 栈回溯</a> — Ian Rogers</li>
+            <li><a href="https://lwn.net/Articles/1110580/">x86：抑制 text_poke() 的 IPI</a> — Valentin Schneider</li>
+            <li><a href="https://lwn.net/Articles/1110815/">arm64 启动时选择页面大小（核心部分）</a> — Eric Curtin</li>
+        </ul>
+
+        <h4>BPF 相关（12 项）</h4>
+        <ul>
+            <li><a href="https://lwn.net/Articles/1110253/">bpf：把局部存储值嵌入存储对象</a> — Mykyta Yatsenko</li>
+            <li><a href="https://lwn.net/Articles/1110191/">arm64：缓解 BPF 解释器中的 Spectre v1</a> — Ryan Roberts</li>
+            <li><a href="https://lwn.net/Articles/1110239/">libbpf：支持内核侧 kfunc 变体</a> — Ihor Solodrai</li>
+            <li><a href="https://lwn.net/Articles/1110250/">bpf：分趟验证，在状态中保存方程</a> — Alexei Starovoitov</li>
+            <li><a href="https://lwn.net/Articles/1110241/">LoongArch BPF：加入私有栈、异常、大栈与 arena 支持</a> — George Guo</li>
+            <li><a href="https://lwn.net/Articles/1110813/">bpf：在轻量 skeleton 中支持 struct_ops</a> — Siddharth Nayyar</li>
+            <li><a href="https://lwn.net/Articles/1110820/">Cancellations（取消操作支持）</a> — Kumar Kartikeya Dwivedi</li>
+        </ul>
+
+        <h4>构建系统（1 项）</h4>
+        <ul>
+            <li>kbuild：显著加速内核构建 — Lorenzo Stoakes (ARM)</li>
+        </ul>
+
+        <h4>核心内核（17 项）</h4>
+        <ul>
+            <li>tracing/remotes：加入 printk、panic 时转储及启动参数 — Vincent Donnefort</li>
+            <li>unwind：面向用户空间与内核空间的最小 DWARF CFI 回溯 — Ian Rogers</li>
+            <li>mm/damon：允许用户报告其数据属性分析结果 — SJ Park</li>
+            <li>命名空间根的命名空间 — Jarkko Sakkinen</li>
+            <li>liveupdate：跨在线更新保留 tmpfs 文件 — David Matlack</li>
+            <li>私有 NUMA 节点 — Gregory Price</li>
+            <li>rwsem：为阻塞高优先级等待者的持有者提供优先级提升 — Peng Huang</li>
+            <li>sched/cache：通过 BPF 检测器引入每任务亲和性组 — Luo Gengkun</li>
+        </ul>
+
+        <h4>开发工具（2 项）</h4>
+        <ul>
+            <li>统一代码覆盖率并加入带 MC/DC 的 Clang 源码覆盖率 — Sasha Levin</li>
+            <li>rv：加入 BPF 监控器支持 — Gabriele Monaco</li>
+        </ul>
+
+        <h4>设备驱动基础设施（3 项）</h4>
+        <ul>
+            <li>Rust：加入运行时电源管理支持 — Beata Michalska</li>
+            <li>rust：加入 drm::JobQueue — Philipp Stanner</li>
+            <li>driver core：在驱动绑定前验证设备信任 — Leon Romanovsky</li>
+        </ul>
+
+        <h4>文档（1 项）</h4>
+        <ul><li>docs：更新 ioctl-number 条目 — Randy Dunlap</li></ul>
+
+        <h4>文件系统与块层（11 项）</h4>
+        <ul>
+            <li>修复负 dentry 问题中最容易的部分 — NeilBrown</li>
+            <li>ksmbd：通过 TCP 拼接 READ 负载 — Huiwen He</li>
+            <li>fs-verity：为 XFS 提供带文件末尾后 Merkle 树的支持 — Andrey Albershteyn</li>
+            <li>btrfs：zoned 模式的元数据与 GC 更新 — Johannes Thumshirn</li>
+            <li>通过 FAN_FS_ERROR 报告 NTFS 元数据错误并关机 — Xuewen Wang</li>
+            <li>blk：遵守 isolcpus 配置 — Aaron Tomlin</li>
+            <li>xfs：面向 zoned 文件系统的 BPF 数据放置策略 — Naohiro Aota</li>
+        </ul>
+
+        <h4>内存管理（13 项）</h4>
+        <ul>
+            <li>memcg：dma-buf cgroup 记账与电荷转移 — Albert Esteve</li>
+            <li>mm：继续 vma_flags_t 转换 — Lorenzo Stoakes (ARM)</li>
+            <li>mm/mglru：频率引导提升（MGLRU-FG）与标志清理 — Kairui Song</li>
+            <li>批量 zswap_store() 框架与压缩批处理 — Kanchana P. Sridhar</li>
+            <li>mm, swap：可扩展交换设备（xswap 第一阶段）— Baoquan He</li>
+            <li>mm/swap：为交换设备分配引入优先级队列 — Lian Wang</li>
+            <li>arch, mm：创建通用的 set_memory/change_page_attr 核心 — Mike Rapoport (Microsoft)</li>
+            <li>gup：引入用于固定用户内存的 folio 范围接口 — Swarna Prabhu</li>
+        </ul>
+
+        <h4>网络（7 项）</h4>
+        <ul>
+            <li>vsock：为 virtio 与 vhost 加入数据报支持 — Sergio Lopez</li>
+            <li>net：避免 TCP/IPv4 快速路径中的栈 canary — Xuanqiang Luo</li>
+            <li>psp：支持为受 psp 保护的 TCP 连接重新密钥 — Daniel Zahka</li>
+            <li>net：引入 QUIC 基础设施与核心子组件 — Xin Long</li>
+            <li>允许编译仅 IPv6 的内核网络栈 — Fernando Fernandez Mancera</li>
+        </ul>
+
+        <h4>安全相关（7 项）</h4>
+        <ul>
+            <li>KEYS：trusted：非对称密钥 — Jarkko Sakkinen</li>
+            <li>LSM：挂载选项数据管理 — Casey Schaufler</li>
+            <li>capabilities：堵住 uid 0 绕开 CAP_SETFCAP 规则的途径 — Josef Bacik</li>
+            <li>security：引入 Kernel Assurance Plane — HARIHARA SUDHAN. R</li>
+            <li>KEYS：keycrypt：用户空间可用但永不读取的密钥 — Rodolfo Giometti</li>
+        </ul>
+
+        <h4>虚拟化与容器（16 项）</h4>
+        <ul>
+            <li>KVM：x86/pmu：加入硬件 Topdown 指标支持 — Zide Chen</li>
+            <li>KVM：x86：为 guest 启用 APX — Chang S. Bae</li>
+            <li>客户机支持增强型 SMT 保护 — Pratik R. Sampat</li>
+            <li>userns：每命名空间能力边界集 — Hallgrimur H. Gunnarsson</li>
+            <li>userland：用户态容器 — Jarkko Sakkinen</li>
+            <li>KVM：arm64 CCA：为 Realm 内存管理做准备 — Steven Price</li>
+            <li>PISA：面向 DMA 与 CoCo 的预映射 IOVA 超级页分配器 — Luigi Rizzo</li>
+        </ul>
+
+        <h4>其他（13 项）</h4>
+        <ul>
+            <li><a href="https://lwn.net/Articles/1109656/">perf/core、perf/tools：加入 PERF_SAMPLE_BUILD_ID_OFFSET 支持</a> — Ian Rogers</li>
+            <li><a href="https://lwn.net/Articles/1110217/">rust：xarray：加入带预加载的 entry API</a> — Andreas Hindborg</li>
+            <li><a href="https://lwn.net/Articles/1110219/">perf sysinfo：加入探测和汇总 PMU 能力的子命令</a> — Ian Rogers</li>
+            <li><a href="https://lwn.net/Articles/1110258/">bootconfig：在 initrd 中支持多个命名 bootconfig</a> — Masami Hiramatsu (Google)</li>
+            <li><a href="https://lwn.net/Articles/1110581/">PM：hibernate：引入写时压缩以支持内存受限设备</a> — Nhat-Trieu Huynh-Pham</li>
+            <li><a href="https://lwn.net/Articles/1111109/">kasan：引入页粒度投毒 API</a> — Pierre-Clément Tosi</li>
+        </ul>
+
+        <p><em>页面编辑：Daroc Alden</em></p>
+    </div>
+</div>
+</main>
+
+        <!-- 期刊导航 NAV-START -->
+        <nav class="nav-bar bottom" aria-label="期刊导航">
+            <a class="nav-btn" href="index.html">🏠 主页</a>
+            <a class="nav-btn nav-current" href="2026-12-03.html">📰 最新</a>
+            <a class="nav-btn" href="2026-11-19.html">&larr; 上一个</a>
+            <a class="nav-btn" href="2026-11-19.html">下一个 &rarr;</a>
+            <span class="nav-current-label">2026年12月3日</span>
+        </nav>
+        <!-- 期刊导航 NAV-END -->
+
+        <footer class="footer">
+            <p>内容翻译自 <a href="https://lwn.net" target="_blank">LWN.net</a>，遵循 Creative Commons 协议。</p>
+            <p>本期来源：<a href="https://lwn.net/Articles/1108400/" target="_blank">LWN.net Weekly Edition for December 3, 2026</a></p>
+            <p>更新时间：2026年12月11日</p>
+        </footer>
+    </div>
+
+    <script>
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = themeToggle.querySelector('.theme-icon');
+
+        const currentTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', currentTheme);
+        updateIcon(currentTheme);
+
+        themeToggle.addEventListener('click', () => {
+            const current = document.documentElement.getAttribute('data-theme');
+            const newTheme = current === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateIcon(newTheme);
+        });
+
+        function updateIcon(theme) {
+            themeIcon.textContent = theme === 'light' ? '🌙' : '☀️';
+        }
+    </script>
+</body>
+</html>
