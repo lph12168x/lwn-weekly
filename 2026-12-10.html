@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LWN 周刊 - 2026年12月10日</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#128240;</text></svg>">
+    <script src="toc.js" defer></script>
+</head>
+
+<body>
+    <button class="theme-toggle" id="themeToggle" aria-label="切换主题">
+        <span class="theme-icon">&#127769;</span>
+    </button>
+
+    <div class="container">
+        <header class="header">
+            <div class="header-badge">LWN 周刊中文版</div>
+            <h1>LWN.net Weekly Edition</h1>
+            <p class="edition-date">2026年12月10日</p>
+            <p class="edition-desc">Linux 和自由软件周刊 - 中文翻译</p>
+            <a href="index.html" class="back-link">&larr; 返回期刊列表</a>
+        </header>
+
+        <!-- 期刊导航 NAV-START -->
+        <nav class="nav-bar" aria-label="期刊导航">
+            <a class="nav-btn" href="index.html">🏠 主页</a>
+            <a class="nav-btn nav-current" href="2026-12-10.html">📰 最新</a>
+            <a class="nav-btn" href="2026-12-03.html">&larr; 上一个</a>
+            <a class="nav-btn" href="index.html">返回目录</a>
+            <span class="nav-current-label">2026年12月10日</span>
+        </nav>
+        <!-- 期刊导航 NAV-END -->
+
+        <main class="content">
+<div class="toc"><h2>📑 目录</h2><ul>
+<li><a href="#article1">Linux 配置的原生 API：varlink + systemd</a></li>
+<li><a href="#article2">Debian APT 可能在 2027 年弃用部分仓库配置</a></li>
+<li><a href="#article3">迈向 scatterlist 移除</a></li>
+<li><a href="#article4">分层带宽服务器再起争论</a></li>
+<li><a href="#article5">Publii：面向静态网站的无头 CMS</a></li>
+<li><a href="#briefs">📝 Brief items（社区简讯）</a></li>
+<li><a href="#announcements">📢 Announcements（公告）</a></li>
+</ul></div>
+<div class="info-box"><p><b>本期导读</b>：systemd 正在把 D-Bus 上的能力迁移到更简单、也更适合远程访问的 varlink；APT 因一起由 AI 辅助发现的漏洞开始清理旧仓库格式；dma-buf 尝试告别 scatterlist；实时带宽服务器接口继续争论；Publii 则为个人静态站点提供了无需命令行的内容管理方式。</p></div>
+<div class="article" id="article1">
+<div class="article-header"><span class="article-category">系统管理 / IPC</span><h2>Linux 配置的原生 API：varlink + systemd</h2><div class="article-meta"><span>作者：Jake Edge</span><span>2026年12月7日</span><span><a href="https://lwn.net/Articles/1107815/" target="_blank">英文原文</a></span></div></div>
+<div class="article-body">
+<p>在捷克布拉格举行的 Open Source Summit Europe 2026 上，Lennart Poettering 介绍了 varlink 进程间通信机制，以及 systemd 如何用它为 Linux 系统提供远程控制 API。与 D-Bus 相比，varlink 刻意保持精简；在 systemd 中，它实际上正在取代 D-Bus。已有 D-Bus 功能会继续维护，但新功能很可能只提供 varlink 接口。Poettering 认为，更多项目应当认真考虑迁移到 varlink。</p>
+<h4>从各种代理到统一接口</h4>
+<p>他的出发点是：“所有人都在通过 API 驱动 Linux 节点。”对笔记本和桌面而言未必如此，但对服务器与嵌入式系统基本成立。systemd 的目标是简化这一现状，让这些 API 不再像今天这样层层附加。云厂商通常会在主机上运行可选代理以提供额外服务；虚拟机监控器（VMM）也有代理，例如 QEMU 用代理管理内存 ballooning，Incus 容器管理器同样有代理。它们提供的操作“ largely similar”，既有实现特有的能力，也有可以抽象出来的通用能力。</p>
+<p>另一类代理是遥测导出器，用于获取机器负载、磁盘剩余空间等信息，Prometheus Node Exporter 是最知名的例子。Poettering 还提到 VS Code 远程开发：它通过 SSH 连接到目标节点，注入一个代理进程，再与之通信。他个人觉得这种方式“非常糟糕”，但现实恰恰如此。云代理、VMM 代理和遥测导出器是本次演讲的三个重点。</p>
+<p>QEMU 与 Incus 代理的功能包括：访问和写入客户机文件系统、挂载宿主机共享目录、在目标上执行程序、读取系统指标，以及同步和冻结文件系统以便备份快照、克隆系统、在线迁移、关机、重启、挂起、设置时间与主机名、管理 SSH 密钥、增删 CPU 和管理用户。Poettering 更关心那些能抽象为通用 API 的操作，而不是各家云特有的扩展。</p>
+<h4>varlink 是什么</h4>
+<p>varlink 并非 HTTP，但“对 HTTP 友好”。像 HTTP 一样，请求被发送到端点，调用者等待响应。其 UAPI 规范定义两种传输：用于本地通信的 AF_UNIX（Unix 域套接字），以及把流量桥接到 AF_UNIX 套接字的 HTTP 传输。通用的 varlink-httpd 桥接器不理解线上传输的具体方法调用或通知。</p>
+<p>简单的“一次请求、一次响应”方法通过 HTTP POST 传输 JSON；需要长连接并处理断开事件的复杂方法则使用 WebSocket。与 D-Bus 不同，varlink 不在单条连接上做多路复用，因此一条连接同时只能运行一个方法调用。本地 AF_UNIX 套接字很便宜，可以由多个工作线程分别服务连接；远程则由 HTTP/2 或 HTTP/3 自身提供多路复用。桥接器还支持 OpenAPI，暴露的方法可直接获得元数据。varlinkctl 可用于检查和调用方法，新的客户端插件让它能通过 URL 调用远程端点。</p>
+<h4>为什么不再推荐 D-Bus</h4>
+<p>Poettering 参与了 D-Bus 早期设计，Avahi 也是最早的用户之一，因此他的转向需要解释。他认为 D-Bus“不是世界上最好的设计”，而且这个问题不应只在 systemd 社区内部讨论。现场有人询问是否提供 D-Bus 与 varlink 的转换器；答案是没有，因为“语义差异太大”。varlink 与 HTTP 很适合融合，与 D-Bus 则不。</p>
+<p>本地调用简单到只需打开套接字、发送 JSON 和一个空字节，再读取响应直到空字节。相比 gRPC、尤其是 D-Bus 中复杂的封送、全局排序等语义，它“简单得多”。varlink 原生使用 Unix 域套接字，systemd 启动早期、网络尚不可用时就能使用；gRPC 依赖网络，不适合 PID 1 的早期启动通信。每个方法调用可以对应独立的 Unix 域连接，systemd 因而能按需激活工作进程，例如只在安装操作系统时才需要的 bootloader 安装接口，不必常驻一个守护进程。</p>
+<p>在往返效率上，D-Bus 请求要先经过 broker 再到服务，认证时往往还要向 polkit 往返；varlink 去掉了 broker，服务还可直接与 polkit 通信。调试也更直观：strace 能看到 JSON 流量，Poettering 称这“改善了生活”。</p>
+<h4>systemd 已经覆盖的能力</h4>
+<p>StartTransientUnit() 可以启动临时服务单元，也能创建挂载单元；StopUnit() 负责卸载，io.systemd.Hostname 的 SetHostname() 用于设置主机名，关机、重启和挂起则通过 systemd-logind 的 varlink API。文件访问采用了一种巧妙方式：请求到来后透明切换到 SFTP；SFTP 本质上不依赖 SSH，也可通过管道或套接字通信，因此现有 SFTP/SSHFS 客户端可以直接复用。</p>
+<p>systemd-report 是新增的统一指标框架：组件注册 AF_UNIX 套接字并添加一个 varlink 调用即可上报指标。其公司 Amutable 希望报告数据能签名，但相关功能都是可选的。现有后端可提供硬件、systemd 组件和第三方组件的指标，输出形式与 Prometheus Node Exporter “概念上非常兼容”，不过尚无桥接实现。</p>
+<p>Poettering 表示，varlink API 已覆盖 QEMU/Incus 代理的大部分操作，但仍缺少文件系统同步与冻结、设置时间和时区，用户与 SSH 密钥管理也较有限。许多能力原本就存在于 systemd，有了 HTTP 桥接器后相当于“免费”获得远程访问。他预计到 2027 年底，D-Bus 能做的事情基本都能通过 varlink 完成，而且还会更多。</p>
+<h4>安全与虚拟机场景</h4>
+<p>文件描述符和 pidfd 只对本地进程有意义，无法直接用于远程访问。systemd 用 PID、pidfd 的 inode 号和 boot ID 组成三元组，可无歧义、无竞态地标识进程。AF_UNIX 能提供对端 PID 和用户信息，HTTP 则不能，因此 HTTP 桥接器完全以非特权方式运行，并为每个请求创建临时用户。varlink 服务把请求认证交给 polkit；未来计划让 polkit 直接使用 HTTP 凭据，例如 OIDC 身份或 TLS 客户端证书。</p>
+<p>对于本地虚拟机，varlink 桥接器可使用 AF_VSOCK，避免配置虚拟网络。针对客户机尚未启动完成的问题，systemd 利用已有三年以上历史的 sd_notify()：VMM 通过 SMBIOS type 11 通知客户机，客户机启动后主动报告就绪，退出时也可返回状态。Poettering 最后介绍了服务发现：varlinkctl list-sockets 列出所有端点，list-registry 只列出注册的端点，HTTP 桥接器同样暴露这两种接口。</p>
+</div></div>
+<div class="article" id="article2">
+<div class="article-header"><span class="article-category">Debian / 安全</span><h2>Debian APT 可能在 2027 年弃用部分仓库配置</h2><div class="article-meta"><span>作者：Joe Brockmeier</span><span>2026年12月8日</span><span><a href="https://lwn.net/Articles/1108845/" target="_blank">英文原文</a></span></div></div>
+<div class="article-body">
+<p>Debian 高级软件包工具 APT 最近被发现一个严重安全漏洞（CVE-2026-109518）：攻击者可能诱使 APT 安装其控制的软件包，进而导致远程代码执行。漏洞很快得到修复，但也促使维护者 Julian Andres Klode 开始移除对部分“旧仓库格式”的支持。他已通知 Debian 开发者：从 2027 年起，稳定版中的某些旧格式支持可能被移除，用户与第三方仓库运营者需要提前准备。</p>
+<h4>漏洞与 AI 辅助审计</h4>
+<p>在过去数年里，APT 的安全问题相对少见；上一个 CVE 还是 2020 年的 CVE-2020-27350，涉及 ar/tar 输入验证不足导致拒绝服务。Max Justicz 这次首次借助大语言模型发现了 APT 漏洞；2019 年他也曾发现允许中间人注入恶意内容的 CVE-2019-3462。</p>
+<p>新问题位于 APT 的 HTTP 后端。当启用 Acquire::Retries（自 2021 年 4 月 APT 2.3.2 起默认开启）时，能操纵系统与仓库之间 HTTP 流量的攻击者可以让 APT 下载并安装恶意载荷。由于安装以 root 身份执行，结果就是远程代码执行。该问题似乎只影响 HTTP，不影响 FTP 等其他后端。</p>
+<p>Justicz 对发现过程如此容易感到震惊，即使模型提供方已刻意限制模型暴露此类缺陷。他预测未来数月会出现更多“极其疯狂”的漏洞。Klode 也认同：AI 的进步把目光聚焦到了 APT 下载代码“令人难以置信的复杂性”上，而造成复杂性的重要原因正是为了维持那些已无人使用、或可轻松替换的旧仓库格式。在 LLM 驱动的安全研究面前，保留旧代码的风险已超过收益。</p>
+<h4>准备移除什么</h4>
+<p>Debian 仓库可以是本地目录，也可以通过 FTP、HTTP、HTTPS、SFTP 等访问。除软件包外，仓库还必须有 Release 或 InRelease 文件，提供架构、目标 Debian 版本和带哈希的索引。Release 使用独立 PGP 签名 Release.gpg，InRelease 则内嵌签名。文档明确要求安全场景使用 SHA256 或 SHA512，但 APT 目前仍接受 MD5/SHA1 弱哈希、旧 Release 格式，甚至没有 Release 文件或完全没有哈希的仓库。</p>
+<p>Klode 计划移除旧格式与无 Release 文件仓库的支持，并把仅有弱哈希的仓库按“未签名”处理；默认情况下 APT 会拒绝从未签名仓库下载。其他尚在考虑中的移除项还包括允许不安全仓库的选项，以及索引压缩格式的回退链。目前服务器应主要提供 xz，但可能同时提供 gzip 以兼容旧客户端，而 APT 被期望支持 xz、gzip 和 bzip2。不同格式之间的回退会引入复杂控制流和状态管理，可能藏有大量缺陷。</p>
+<p>APT 确实以非特权用户 _apt 在沙箱中执行许多操作，但沙箱并不完整，把最终验证步骤移到沙箱外的尝试也未成功。因此，精简下载路径本身就是安全加固。</p>
+<h4>对用户与仓库维护者的建议</h4>
+<p>Debian unstable 已立即开始清理；稳定版和 oldstable 通常应保持向后兼容，但 Klode 明确警告：“2027 年起，安全更新可能在不预先通知的情况下移除功能。”目前 Debian 尚未向普通用户发布通知，第三方仓库运营者和使用者最好主动检查：使用 InRelease、强哈希，并确保仓库不再依赖旧格式回退。无论最终 stable 是否移除这些功能，遵循最新建议都没有坏处。</p>
+</div></div>
+<div class="article" id="article3">
+<div class="article-header"><span class="article-category">内核 / DMA</span><h2>迈向 scatterlist 移除：让 DMA 缓冲区描述更通用</h2><div class="article-meta"><span>作者：Jonathan Corbet</span><span>2026年12月4日</span><span><a href="https://lwn.net/Articles/1111121/" target="_blank">英文原文</a></span></div></div>
+<div class="article-body">
+<p>为了获得合理性能，设备必须能不经过 CPU 直接在系统内存上执行 I/O。管理这些 DMA 传输需要大量内核基础设施，其中最古老的一种就是 scatterlist：它描述一次 I/O 传输在 CPU 与设备两侧地址空间中的布局。这套结构已显露出年龄，内核多个子系统正在逐步摆脱它。Alistair Popple 的新补丁系列尝试让 dma-buf 不再使用 scatterlist，而且其设计具有更广泛的适用性。</p>
+<h4>scatterlist 的问题</h4>
+<p>I/O 缓冲区通常位于内核虚拟地址空间，也可能来自用户进程。执行 I/O 的设备却不属于该地址空间，因此不能直接使用内核或用户态地址。简单设备或许能访问系统物理地址；更复杂的总线上设备有自己的地址空间，IOMMU 又进一步为 DMA 设备引入虚拟地址空间。为隐藏这些差异、避免每个驱动重复实现，内核提供了统一的 DMA-mapping 支持，其核心之一便是 struct scatterlist。</p>
+<p>构建 scatterlist 时，每个条目记录一个 page 结构指针、页内偏移和长度。不连续内存自然形成条目数组；内核有时还会拼接多个数组，通过 page_link 中的标志和指针链接下一组结构。DMA-mapping 随后为每个条目填入设备可用的 dma_address，IOMMU 甚至可以把物理上分散的区段合并成对设备连续的空间，因此最终设备看到的条目数可能不同于原数组。</p>
+<p>scatterlist 自 1992 年 SCSI 子系统引入以来已存在数十年。它直接暴露 page 结构，与长期进行的 folio 转换目标相冲突：页结构本应是内存管理内部细节。更重要的是，P2PDMA 可能涉及根本没有 page 结构的设备内存，而 scatterlist 无法表达这种情况。块子系统目前已很少使用它，dma-buf 则仍是重灾区。</p>
+<h4>新的双端描述</h4>
+<p>Popple 的方案用两种结构分别描述 CPU 侧与设备侧。CPU 侧是 dma_shared_buf，核心是 phys_vec 数组，每项只包含物理地址 paddr 与长度 len；因此没有 page 结构的内存也能表示。对于设备内存，provider 指针标明宿主设备，I/O 设备据此完成映射。</p>
+<p>调用 dma_shared_buf_map() 会返回 dma_addr_list，其中包含设备实际可用的 dma_addr_range 数组。结果不再保留源内存的信息，驱动无需知道传输目标是系统内存还是另一台设备的内存，API 更干净、更灵活。为兼容既有驱动，补丁提供 dma_addr_list_to_sgt() 等辅助函数，把新描述转换成 sg_table；不过转换出的 page_link 被清零，依赖 CPU 侧页结构的驱动不能直接沿用。</p>
+<h4>仍处于早期</h4>
+<p>这是一个新的 RFC，也是 Popple 更大系列工作的子集。他目前主要想获得对整体方向的反馈，但现有评论多数来自 Sashiko 审查机器人，真正讨论设计细节的人并不多。DMA 基础设施改动影响面广，在合入前很可能继续演进。即使 dma-buf 完成迁移，内核中仍有数千处 struct scatterlist 使用，清理将是一个长期项目。</p>
+</div></div>
+<div class="article" id="article4">
+<div class="article-header"><span class="article-category">内核 / 实时调度</span><h2>分层带宽服务器再起争论：精细控制还是直观易用？</h2><div class="article-meta"><span>作者：Daroc Alden</span><span>2026年12月9日</span><span><a href="https://lwn.net/Articles/1110599/" target="_blank">英文原文</a></span></div></div>
+<div class="article-body">
+<p>Linux 自 1995 年起支持实时进程调度，但一直不容易配置正确。现有设置虽能工作，却可能因误用破坏系统稳定，也给调度器增加复杂性。分层常量带宽服务器（hierarchical constant bandwidth server）试图解决这个问题。补丁由 Yuri Andriaccio 提交，也包含 Luca Abeni 的工作，目前已到第七版，并引发了一场关于用户接口应如何设计的长篇讨论：精确控制与直观清晰之间存在取舍，调度开发者目前似乎倾向前者。</p>
+<h4>背景与机制</h4>
+<p>实时调度类是内核中优先级第二高的进程类别，仅次于 deadline 任务。一个实时任务几乎可以占满 CPU，只有 deadline server 为其他任务保留约 5% 时间。这里的“server”指以更高优先级运行、再把时间借给低优先级任务的调度任务。管理员现在可以把实时任务放入控制组并调整实时组调度参数，但该接口不擅长处理嵌套控制组，误用还可能 destabilize 系统，因此有开发者希望移除它。</p>
+<p>新方案像 deadline server 一样，让一个特殊的高优先级任务在每个周期内，为关联任务提供固定且可配置的 CPU 时间。每个包含实时任务的控制组都可以设置以微秒为单位的运行时间与周期，两者共同决定带宽；服务器按层级确保组内任务在每个周期获得指定时间。未配置设置的控制组可以使用剩余 CPU 时间。</p>
+<h4>CPU 亲和性带来的麻烦</h4>
+<p>实时任务经常绑定到特定 CPU，因此带宽设置既可能按控制组，也可能按 CPU 配置。第七版要求：组内进程要么完全不绑 CPU，要么先完成绑核再设置运行时间与周期。Tejun Heo 反对这种限制，希望 CPU 集合与带宽配置彼此正交；如果用户启用了互相冲突的设置，那是用户自己的问题。他还希望配置的呈现方式更一致，因为当前 sysfs 很难看出某个 CPU 的带宽为零。</p>
+<p>Andriaccio 解释说，此前曾尝试把 CPU 选择与带宽设置分开，但会导致过度预留：若任务获得全部 CPU 10% 的预算，之后却被限制到少数 CPU，其他 CPU 上预留的时间就浪费了。让绑核代码与带宽服务器感知彼此可以避免这种情况。Peter Zijlstra 却不认为过度预留是问题，同时不赞成只限制部分 CPU；若一个控制组设了整体预算，又豁免某些 CPU，任务在不同 CPU 间迁移就会改变调度结果，使带宽分析变得非常复杂。</p>
+<p>Abeni 建议运行时间与周期要么对组内所有 CPU 配置，要么完全不配置，不支持混合模式。Heo 则主张接口始终按 CPU 配置，取消控制组整体设置，认为这样更容易向用户解释。Abeni 指出，用户往往希望任务在核心之间迁移；只有按控制组配置，调度器才能对组整体保证带宽。</p>
+<h4>deadline 假设与树形遍历</h4>
+<p>如果实时任务绑定核心并获得保证带宽，还可能破坏 deadline 调度器的一项核心假设：任务应能迁移，以便满足截止时间。Heo 与 Juri Lelli 提出了不同修法。Lelli 建议沿用默认调度类的做法，遍历控制组层级，统计每个 CPU 上绑定了多少工作，再据此调度；但父组约束又要向下遍历，因此需要两趟。该方案同样无法解决部分 CPU 受限、部分不受限的非对称配置。</p>
+<p>Lelli 也给出了非对称配置确实有意义的例子：一个应用的某些任务需要保证预算，另一些任务需要能抢占普通任务但耗时不长，两类都可作为实时任务；前者需要带宽服务器，后者不需要，此时把它们分到不同 CPU 集合是合理的。Heo 同意，并再次说明正因如此才希望亲和性与带宽分离。</p>
+<p>讨论暂时告一段落，共识是混合按 CPU 与按控制组设置很可能不是好主意。Andriaccio 预计会把其余接口反馈吸收进第八版。Linux 用户或许很快就能以更一致的方式配置实时进程。</p>
+</div></div>
+<div class="article" id="article5">
+<div class="article-header"><span class="article-category">发布 / 内容管理</span><h2>Publii：面向静态网站的无头 CMS</h2><div class="article-meta"><span>作者：Joe Brockmeier</span><span>2026年12月3日</span><span><a href="https://lwn.net/Articles/1109473/" target="_blank">英文原文</a></span></div></div>
+<div class="article-body">
+<p>静态站点生成器在部分博主与网站管理员中流行多年，但非技术用户往往更偏爱带可视化编辑器和一键发布的 WordPress 等 CMS。如今 LLM 不断发现安全漏洞，静态站点比以往更有吸引力。Publii 是一款跨平台桌面应用，充当无头 CMS，让用户无需保护一个公开访问的 CMS，就能简洁地管理与发布站点。最新功能版加入实时站点预览、改进的 WordPress 导入器，以及同时处理多个站点的能力。</p>
+<h4>迁移动机与定位</h4>
+<p>作者长期使用 WordPress，2024 年迁到 ClassicPress，但 WordPress、ClassicPress 以及 PHP 接连出现的漏洞让他决定彻底转向静态网站。真正耗时的是选型而非迁移：某个目录收录了 377 个开源静态站点生成器，Hugo、Middleman、bashblog-ng 等都缺少图形管理与所见即所得编辑器。纯文本站点问题不大，但带大量猫图、专辑封面的个人博客需要频繁复制图片、生成缩略图、书写 Markdown，十分繁琐。</p>
+<p>Publii 很适合图片密集的文章，站点管理界面简单，生成结果无需服务端数据库、PHP 或其他服务端脚本；默认主题只含浏览器端 JavaScript。它为害怕命令行的用户提供了入口，也适合帮助亲友维护网站的 Linux 用户。</p>
+<h4>安装与编辑器</h4>
+<p>项目由小公司 TidyCustoms 开发，2018 年启动，主要由 Tomasz Dziuda 与 Bob Mitro 完成，采用 GPLv3，基于 Electron、主要使用 JavaScript，收入来自主题与插件销售。多数 Linux 发行版尚未收录，项目提供 x86-64 AppImage、Debian 包和 RPM，但未明确各包的系统兼容范围。安装后首先创建站点、设置作者并选择编辑器：block、Markdown 或 WYSIWYG。block 编辑器类似 WordPress Gutenberg，每个段落、图片、代码块都是可重排的独立块。用户可设置默认编辑器，也可按文章选择，但文章创建后只能使用创建它的编辑器。</p>
+<p>WYSIWYG 基于 HugeRTE，开发者可通过主题 API 添加首字下沉等自定义格式。站点设置涵盖 SEO、隐私、GDPR 横幅、HTML 压缩和社交分享 Open Graph 卡片。部署支持 S3 兼容存储、GitLab/GitHub Pages、SFTP、FTP/TLS，也可手动输出到本地目录。默认 Simple 主题较朴素，可通过 Handlebars 模板深度定制。</p>
+<h4>发布、迁移与限制</h4>
+<p>Publii 没有传统“发布”按钮：点击“Save and close”即视为文章已发布，未完成的内容应主动“Save as draft”。不过保存不会自动上传，用户仍需生成站点文件并同步，因此养成先预览的习惯很重要。</p>
+<p>WordPress 迁移需导出 WXF 文件。作者导入 250 多篇 ClassicPress 文章时整体顺利，但图片不在 WXF 中，Publii 会尝试下载；离线旧站的图片可能因此丢失。2026 年 11 月 25 日新发布的第三方 Markdown 导入插件，让他在几分钟内顺利导入 140 多篇 Hugo 文章。插件还可提供 Disqus、Mermaid、语法高亮等功能。</p>
+<p>Publii 的不足同样明确：桌面应用不适合多人协作；云盘共享并不能解决覆盖冲突。内容存于本地 SQLite 而非纯文本，批量查找替换不如 Hugo 直接。社区、主题和插件生态也远小于 WordPress 或 Hugo。作者认为它已比几年前成熟许多，最适合单人维护的个人博客和小型项目。</p>
+</div></div>
+<div class="article" id="briefs">
+<div class="article-header"><span class="article-category">社区简讯</span><h2>📝 Brief items（社区简讯）</h2><div class="article-meta"><span>LWN.net Weekly Edition for December 10, 2026</span><span><a href="https://lwn.net/Articles/1111142/" target="_blank">英文原文</a></span></div></div>
+<div class="article-body">
+<h3>安全与密码学</h3>
+<p><b>本周安全引言</b>来自 Peter Gutmann：假设你负责的组织、服务器或 IT 基础设施已被攻陷，请列出调查人员需要核对的具体事项。清单会很长，但“密码算法被攻破”恐怕根本排不上号，因为作为一种攻击路径它太不可能了。他指出，加密警告常把遥远未来的场景描述成已经普遍存在的现实，以此制造恐慌；攻击者若要得到数据，现在就能绕过加密，何必投入数十年和数十亿美元赌未来的密码突破。</p>
+<h3>内核开发</h3>
+<p><b>Linux 7.4-rc6</b> 于 12 月 7 日发布，开发逐渐稳定。Linus 希望维护者提前准备 7.5 拉取请求，让整个假期保持安静：合并窗口会从从容容，但所有 PR 都应在圣诞节前排好。7.4 目前共有 22,843 个非合并提交，来自 3,365 名开发者，其中 978 人是首次贡献者；rc1 至 rc6 的提交数分别为 19,780、990、876、997、1,121 和 723。12 月 6 日还发布了 7.3.8、6.18.67、6.12.121、6.6.164 和 6.1.194 稳定版。</p>
+<p><b>本周开发者引言</b>集中讨论 AI 编码。Laurent Pinchart 反对把编码代理类比成初级开发者：与代码 agent 共度数日、吃饭喝酒会很悲伤，社会有责任拒绝 AI 公司推销的这种反乌托邦叙事。Steve Rostedt 则坦言，当 AI 找出 bug、编写测试与补丁、验证并生成提交信息时，他很难认为自己是代码作者；工具比他更懂问题所在，把成果归功于自己令他不安。Keith Busch 感叹开源贡献正在变成“付费才能参与”，因为并非人人拥有无限 token。</p>
+<p>Robert Haas 认为，到 2026 年，不为补丁使用 LLM 检查已不可取；漏洞发现比修复更强，而“该修什么、怎么修”的判断更稀缺。PostgreSQL 不使用这些工具，就等于把审查交给别人。Melanie Plageman 提醒：bug 正以机器速度被发现，但过去三十年 bug 由人以人类速度产生；一旦修复也以机器速度进行，新 bug 同样会被机器速度制造出来。</p>
+<h3>发行版</h3>
+<ul>
+<li><b>Bluefin “Dakotaraptor” beta</b>：三年前 LWN 曾介绍 Bluefin；如今它决定放弃 Fedora 基础、从零构建发行版，并发布 beta。项目希望使用标准 Apache 与 CNCF 组件，摆脱传统发行版工具的中间层。</li>
+<li><b>NixOS 26.11</b>：新增 8,486 个软件包，并更新既有 23,965 个软件包，重点包括 GNOME 51 与 GCC 16。</li>
+<li><b>发行版引言</b>：Jeremy Cline 指出，渐进改良需要大量工作、每一步都得尽量不打扰现有社区；另起衍生发行版看似现代，却可能失去多年积累的社区。</li>
+</ul>
+<h3>开发动态</h3>
+<p><b>Firefox 162.0</b> 与对应 ESR 版本发布，新增流式上传、声明式推送通知和 --start-maximized 启动参数；通过快捷键复制当前标签页 URL 时，会自动移除跟踪参数。</p>
+</div></div>
+<div class="article" id="announcements">
+<div class="article-header"><span class="article-category">公告</span><h2>📢 Announcements（公告）</h2><div class="article-meta"><span>LWN.net Weekly Edition for December 10, 2026</span><span><a href="https://lwn.net/Articles/1111143/" target="_blank">英文原文</a></span></div></div>
+<div class="article-body">
+<div class="info-box"><p>本期公告覆盖 12 月 3 日至 9 日的安全更新，以及 12 月 10 日至 2027 年 2 月 8 日的 CFP 和活动。安全更新按发行版汇总，内核补丁按子系统分类择要列出。</p></div>
+<h3>发行版与系统管理简报</h3>
+<ul>
+<li><a href="https://distrowatch.com/weekly.php?issue=20261207">DistroWatch Weekly</a>（12月7日）</li>
+<li><a href="https://f-droid.org/en/2026/12/01/twif.html">This week in F-Droid</a>（12月1日）</li>
+<li><a href="https://abompard.fedorapeople.org/twif/2026/11-30-to-12-06/">This week in Fedora</a>（12月7日）</li>
+<li><a href="https://dominique.leuenberger.net/blog/2026/12/tumbleweed-review-of-the-weeks-2026-48-49/">openSUSE Tumbleweed Review of the Week</a>（12月5日）</li>
+<li><a href="https://sparkylinux.org/sparky-news-2026-11/">SparkyLinux News</a>（12月2日）</li>
+<li><a href="https://discourse.ubuntu.com/t/ubuntu-weekly-newsletter-issue-973/92627">Ubuntu Weekly News</a>（11月30日）</li>
+</ul>
+<h3>开发简报</h3>
+<ul>
+<li>Emacs News（12月7日）；<a href="https://lwn.net/Articles/1112072/">What's cooking in git.git</a>（12月8日）；<a href="https://git.github.io/rev_news/2026/11/30/edition-141/">Git Rev News</a>（11月30日）</li>
+<li><a href="https://thisweek.gnome.org/posts/2026/12/twig-277/">This Week in GNOME</a>（12月5日）；Golang Weekly #627（12月4日）；<a href="https://lwkd.info/2026/20261206">Last Week in Kubernetes Development</a>（12月6日）</li>
+<li><a href="https://llvmweekly.org/issue/675">LLVM Weekly</a>（12月7日）；<a href="https://matrix.org/blog/2026/12/04/this-week-in-matrix-2026-12-04/">This Week in Matrix</a>（12月4日）；<a href="https://lwn.net/Articles/1112069/">OCaml Weekly News</a>（12月8日）；Perl Weekly（12月7日）</li>
+<li><a href="https://blogs.kde.org/2026/12/05/this-week-in-plasma-rearrange-able-system-tray-icons/">This Week in Plasma</a>（12月5日）；PyCoder's Weekly #764（12月8日）；Weekly Rakudo News（12月8日）；Ruby Weekly News（12月3日）</li>
+<li><a href="https://this-week-in-rust.org/blog/2026/12/02/this-week-in-rust-680/">This Week in Rust</a>（12月2日）；<a href="https://meta.wikimedia.org/wiki/Special:FeedItem/technews/20261207000000/en">Wikimedia Tech News</a>（12月7日）</li>
+</ul>
+<h3>会议纪要</h3>
+<ul><li>openSUSE 发布工程会议纪要（12月9日）；Perl Steering Committee 周报（12月7日，两期）。</li></ul>
+<h3>CFP 截止日期（2026年12月10日 — 2027年2月8日）</h3>
+<table class="info-box"><tr><th>截止日期</th><th>活动日期</th><th>活动</th><th>地点</th></tr>
+<tr><td>12月19日</td><td>5月14日–16日</td><td><a href="https://pretalx.com/pycon-us-2027/">PyCon US</a></td><td>美国加州长滩</td></tr>
+<tr><td>12月20日</td><td>2月1日</td><td><a href="https://pretalx.com/openembedded-workshop-2027/cfp">OpenEmbedded Workshop 2027</a></td><td>比利时布鲁塞尔</td></tr>
+<tr><td>1月4日</td><td>3月20日–21日</td><td><a href="https://chemnitzer.linux-tage.de/2027/en/programm/call-for-lectures">Chemnitzer Linux Tage 2027</a></td><td>德国开姆尼茨</td></tr>
+<tr><td>1月27日</td><td>4月27日–29日</td><td><a href="https://lwn.net/ml/all/20261119-lsfmm-2027-cfp-b7edcf7eee48@brauner">Linux Storage, Filesystem, Memory Management and BPF Summit</a></td><td>葡萄牙波尔图</td></tr></table>
+<h3>活动（2026年12月10日 — 2027年2月8日）</h3>
+<table class="info-box"><tr><th>日期</th><th>活动</th><th>地点</th></tr>
+<tr><td>1月20日–22日</td><td><a href="https://2027.everythingopen.au/">Everything Open</a></td><td>澳大利亚布里斯班</td></tr>
+<tr><td>1月30日–31日</td><td><a href="https://fosdem.org">FOSDEM 2027</a></td><td>比利时布鲁塞尔</td></tr>
+<tr><td>2月1日</td><td><a href="https://pretalx.com/openembedded-workshop-2027/">OpenEmbedded Workshop 2027</a></td><td>比利时布鲁塞尔</td></tr>
+<tr><td>2月3日</td><td><a href="https://www.pveday.be">Belgium Proxmox Community Day</a></td><td>比利时根特</td></tr></table>
+<h3>安全更新汇总（2026年12月3日 — 12月9日）</h3>
+<div class="info-box"><p>本周共 <b>1,204</b> 条安全更新公告：</p><ul>
+<li>SUSE：280 条</li><li>Fedora：275 条</li><li>Ubuntu：364 条</li><li>Oracle：141 条</li><li>AlmaLinux：73 条</li><li>Debian：37 条</li><li>Mageia：26 条</li><li>Slackware：8 条</li></ul>
+<p>完整公告编号、受影响版本、软件包与日期请参见 <a href="https://lwn.net/Articles/1112688/" target="_blank">LWN 安全更新汇总</a>。</p></div>
+<h3>内核补丁（按子系统分类择要）</h3>
+<h4>架构相关</h4>
+<ul><li>为受保护虚拟机提供大页映射支持；所有架构共享系统调用表；批量更新 jump_label/x86/dyndbg 多键静态分支。</li></ul>
+<h4>BPF 相关</h4>
+<ul><li>把外部页导入 BPF arena；在程序之间共享子程序；探索由 BPF 驱动 NIC；在 vmlinux 与模块 BTF 中包含全部全局变量。</li></ul>
+<h4>构建系统</h4>
+<ul><li>kbuild：显著加速内核构建。</li></ul>
+<h4>核心内核</h4>
+<ul><li>tracing/remotes 增加 printk、panic 转储和启动参数；新增 {set,get}_robust_list2() 系统调用；重做 cpuset 本地分区逻辑；调整 pidfs inode 所有者；为 NUMA 平衡无法迁移的内存提供放置信号。</li></ul>
+<h4>开发工具</h4>
+<ul><li>新增内核配置检查器；环形缓冲区栈轨迹去重；最小 DWARF CFI 用户态回溯；独立 libLLVM unwind 验证器。</li></ul>
+<h4>文件系统与块层</h4>
+<ul><li>fileattr API 增加 f*_xflags_{rw,ro}_mask；NTFS 普通文件支持大 folio；块层锁上下文注解；direntry 内存数据特性及 KUnit 测试；XFS 支持文件末尾后的 Merkle 树；引入完整性摘要缓存；FUSE 允许拒绝来自用户命名空间的挂载；Btrfs 支持单设备三份 DUP；io_uring 增加 IORING_OP_COPY_FILE_RANGE。</li></ul>
+<h4>内存管理</h4>
+<ul><li>MGLRU 频率引导提升；可扩展交换设备 xswap 第一阶段；强制虚拟交换；批量 zswap_store() 压缩框架；引入 objcg map 以突破 64K memcg 限制并缩小交换元数据。</li></ul>
+<h4>网络</h4>
+<ul><li>引入无状态 IPv4/IPv6 转换 ipxlat。</li></ul>
+<h4>虚拟化与容器</h4>
+<ul><li>KVM arm64 CCA Realm 内存管理准备；nVMX 嵌套 EPT/CET/eVMCS 的 supervisor shadow-stack 控制；基于 DICE 的 TDX 引用；runfd 分阶段命名空间与 PID 1 执行；宿主 SMT/Enhanced SMT Protection；KVM SVM 支持直接设置 SEV-SNP guest 的 VMSA。</li></ul>
+<h4>其他</h4>
+<ul><li>每个控制台独立日志级别；Rust xarray entry API 预加载；辅助时钟支持 clock_nanosleep() 与 hrtimer；Rust 新增 Ownable trait 与 Owned 类型。</li></ul>
+<p><em>页面编辑：Joe Brockmeier</em></p>
+</div></div>
+
+</main>
+
+        <!-- 期刊导航 NAV-START -->
+        <nav class="nav-bar bottom" aria-label="期刊导航">
+            <a class="nav-btn" href="index.html">🏠 主页</a>
+            <a class="nav-btn nav-current" href="2026-12-10.html">📰 最新</a>
+            <a class="nav-btn" href="2026-12-03.html">&larr; 上一个</a>
+            <a class="nav-btn" href="index.html">返回目录</a>
+            <span class="nav-current-label">2026年12月10日</span>
+        </nav>
+        <!-- 期刊导航 NAV-END -->
+
+        <footer class="footer">
+            <p>内容翻译自 <a href="https://lwn.net" target="_blank">LWN.net</a>，遵循 Creative Commons 协议。</p>
+            <p>本期来源：<a href="https://lwn.net/Articles/1111140/" target="_blank">LWN.net Weekly Edition for December 3, 2026</a></p>
+            <p>更新时间：2026年12月18日</p>
+        </footer>
+    </div>
+
+    <script>
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = themeToggle.querySelector('.theme-icon');
+
+        const currentTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', currentTheme);
+        updateIcon(currentTheme);
+
+        themeToggle.addEventListener('click', () => {
+            const current = document.documentElement.getAttribute('data-theme');
+            const newTheme = current === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateIcon(newTheme);
+        });
+
+        function updateIcon(theme) {
+            themeIcon.textContent = theme === 'light' ? '🌙' : '☀️';
+        }
+    </script>
+</body>
+</html>
